@@ -111,6 +111,21 @@ async def test_edit_delete_like_grep_following_tags_and_who(app, client):
     assert who.status_code == 200
     assert any(u["nick"] == "alex" for u in who.json()["online"])
 
+    # Nested replies: reply to #1, then reply to that reply -> GET /1/replies/ returns full tree!
+    r1 = await client.post(
+        "/api/v1/posts/1/reply/", json={"body": "child reply"}, headers=bob["headers"]
+    )
+    assert r1.status_code == 201
+    r1_id = r1.json()["seq_id"]
+    r2 = await client.post(
+        f"/api/v1/posts/{r1_id}/reply/", json={"body": "grandchild reply"}, headers=alex["headers"]
+    )
+    assert r2.status_code == 201
+    r2_id = r2.json()["seq_id"]
+    subtree = await client.get("/api/v1/posts/1/replies/")
+    assert subtree.status_code == 200
+    assert [item["seq_id"] for item in subtree.json()] == [r1_id, r2_id]
+
     # Unlike & delete post #1.
     unliked = await client.delete("/api/v1/posts/1/like/", headers=bob["headers"])
     assert unliked.status_code == 200

@@ -152,11 +152,24 @@ class PostQueries:
         return self._row_to_view(row) if row is not None else None
 
     async def list_replies(
-        self, parent_seq_id: int, *, viewer_id: UUID | None = None, limit: int = 50
+        self, parent_seq_id: int, *, viewer_id: UUID | None = None, limit: int = 100
     ) -> list[PostView]:
+        # Recursive CTE fetches the full descendant tree (up to depth 10) for nested threads.
+        cte = (
+            select(PostModel.seq_id, sa.literal(1).label("depth"))
+            .where(PostModel.reply_to_seq_id == parent_seq_id)
+            .cte(name="reply_tree", recursive=True)
+        )
+        child = sa.orm.aliased(PostModel, name="reply_child")
+        cte = cte.union_all(
+            select(child.seq_id, (cte.c.depth + 1).label("depth"))
+            .join(cte, child.reply_to_seq_id == cte.c.seq_id)
+            .where(cte.c.depth < 10)
+        )
+
         stmt, _ = self._base_select(viewer_id)
         stmt = (
-            stmt.where(PostModel.reply_to_seq_id == parent_seq_id)
+            stmt.join(cte, PostModel.seq_id == cte.c.seq_id)
             .order_by(PostModel.seq_id.asc())
             .limit(limit)
         )

@@ -298,17 +298,39 @@ export function formatThreadAnsi(
     lines.push(`    ${GRAY}└─ ${D}${noRepliesText}${R}`);
     return lines;
   }
-  replies.forEach((reply, idx) => {
-    const isLast = idx === replies.length - 1;
-    const branch = isLast ? "└─" : "├─";
-    const stem = isLast ? "  " : "│ ";
-    const likes = (reply.likes_count ?? 0) > 0 ? `  ${GRAY}♥ ${reply.likes_count}${R}` : "";
-    lines.push(
-      `    ${GRAY}${branch}${R} ${AMBER}#${reply.seq_id}${R} ` +
-        `${BGREEN}${B}@${reply.author_nick}${R}  ${GRAY}${formatPostTime(reply.created_at)}${R}${likes}`,
-    );
-    lines.push(`    ${GRAY}${stem}${R}   ${WHITE}${highlightBodyAnsi(reply.body)}${R}`);
-  });
+
+  const childrenByParent = new Map<number, PostDisplayData[]>();
+  const knownIds = new Set<number>([root.seq_id, ...replies.map((r) => r.seq_id)]);
+  for (const r of replies) {
+    const parentId =
+      r.reply_to_seq_id && knownIds.has(r.reply_to_seq_id) ? r.reply_to_seq_id : root.seq_id;
+    const bucket = childrenByParent.get(parentId);
+    if (bucket) bucket.push(r);
+    else childrenByParent.set(parentId, [r]);
+  }
+
+  const visited = new Set<number>([root.seq_id]);
+  const renderBranch = (parentId: number, prefix: string) => {
+    const children = childrenByParent.get(parentId) ?? [];
+    children.forEach((reply, idx) => {
+      if (visited.has(reply.seq_id)) return;
+      visited.add(reply.seq_id);
+      const isLast = idx === children.length - 1;
+      const branch = isLast ? "└─" : "├─";
+      const stem = isLast ? "   " : "│  ";
+      const editedLabel = postTexts?.edited ?? "edited";
+      const editedTag = reply.edited ? ` ${D}(${editedLabel})${R}` : "";
+      const likes = (reply.likes_count ?? 0) > 0 ? `  ${reply.liked_by_me ? RED : GRAY}♥ ${reply.likes_count}${R}` : "";
+      lines.push(
+        `${prefix}${GRAY}${branch}${R} ${AMBER}#${reply.seq_id}${R} ` +
+          `${BGREEN}${B}@${reply.author_nick}${R}  ${GRAY}${formatPostTime(reply.created_at)}${R}${editedTag}${likes}`,
+      );
+      lines.push(`${prefix}${GRAY}${stem}${R}  ${WHITE}${highlightBodyAnsi(reply.body)}${R}`);
+      renderBranch(reply.seq_id, `${prefix}${GRAY}${stem}${R}  `);
+    });
+  };
+
+  renderBranch(root.seq_id, "    ");
   return lines;
 }
 
