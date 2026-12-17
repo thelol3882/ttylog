@@ -67,9 +67,7 @@ class SqlProfileRepository:
             raise NickTakenError(f"Handle '@{profile.nick}' is already taken.") from exc
         return _to_domain(row)
 
-    async def update_bio(
-        self, user_id: UUID, bio: str, updated_at: datetime
-    ) -> Profile | None:
+    async def update_bio(self, user_id: UUID, bio: str, updated_at: datetime) -> Profile | None:
         stmt = (
             update(ProfileModel)
             .where(ProfileModel.user_id == user_id)

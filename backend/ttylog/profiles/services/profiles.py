@@ -44,9 +44,7 @@ class ProfileService:
         self._auth = auth_facade
         self._cache = cache
 
-    async def register(
-        self, *, nick: str, password: str, bio: str = ""
-    ) -> tuple[Profile, str]:
+    async def register(self, *, nick: str, password: str, bio: str = "") -> tuple[Profile, str]:
         reserved = frozenset(self._settings.reserved_nicks)
         clean_nick = validate_nick(nick, reserved)
         clean_bio = validate_bio(bio)

@@ -46,7 +46,5 @@ class SqlFollowRepository:
         return (res.rowcount or 0) > 0
 
     async def count_followers(self, user_id: UUID) -> int:
-        stmt = select(func.count(FollowModel.follower_id)).where(
-            FollowModel.followee_id == user_id
-        )
+        stmt = select(func.count(FollowModel.follower_id)).where(FollowModel.followee_id == user_id)
         return int((await self._session.execute(stmt)).scalar_one() or 0)

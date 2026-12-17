@@ -61,9 +61,7 @@ class PostService:
                 reply_to_nick = parent_author.nick if parent_author else None
 
             mentioned_profiles = await uow.profiles.get_by_nicks(mentions) if mentions else []
-            mentioned_ids = tuple(
-                p.user_id for p in mentioned_profiles if p.user_id != actor.id
-            )
+            mentioned_ids = tuple(p.user_id for p in mentioned_profiles if p.user_id != actor.id)
 
             saved = await uow.posts.add(
                 post_id=post_id,

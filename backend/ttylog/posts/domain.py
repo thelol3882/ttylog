@@ -10,8 +10,8 @@ from uuid import UUID
 from ttylog.posts.errors import PostEmptyError, PostTooLongError
 
 POST_MAX_LEN = 500
-_TAG_RE = re.compile(r"(?<![a-zA-Z0-9_])#([a-zA-Z0-9][a-zA-Z0-9_-]{0,31})")
-_MENTION_RE = re.compile(r"(?<![a-zA-Z0-9_])@([a-zA-Z0-9][a-zA-Z0-9-]{1,31})")
+_TAG_RE = re.compile(r"(?<![a-zA-Z0-9_])#([a-zA-Z0-9][a-zA-Z0-9_-]{0,31})(?![a-zA-Z0-9_-])")
+_MENTION_RE = re.compile(r"(?<![a-zA-Z0-9_])@([a-zA-Z0-9][a-zA-Z0-9-]{1,31})(?![a-zA-Z0-9_-])")
 
 
 @dataclass(frozen=True)

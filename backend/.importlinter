@@ -14,6 +14,7 @@ forbidden_modules =
     ttylog.posts
     ttylog.follows
     ttylog.realtime
+    ttylog.ansi
 
 [importlinter:contract:domain-is-plain-python]
 name = Domain objects, errors, and events know nothing about FastAPI, Starlette, or SQLAlchemy
@@ -91,7 +92,6 @@ forbidden_modules =
     ttylog.follows.models
     ttylog.follows.repositories
     ttylog.follows.services
-    ttylog.follows.queries
     ttylog.follows.uow
     ttylog.follows.deps
     ttylog.realtime
@@ -112,7 +112,6 @@ forbidden_modules =
     ttylog.follows.models
     ttylog.follows.repositories
     ttylog.follows.services
-    ttylog.follows.queries
     ttylog.follows.uow
     ttylog.follows.deps
     ttylog.realtime
@@ -158,6 +157,24 @@ forbidden_modules =
     ttylog.follows.models
     ttylog.follows.repositories
     ttylog.follows.services
-    ttylog.follows.queries
     ttylog.follows.uow
+allow_indirect_imports = True
+
+[importlinter:contract:ansi-through-public]
+name = ansi uses domain modules only through their public.py
+type = forbidden
+source_modules =
+    ttylog.ansi
+forbidden_modules =
+    ttylog.profiles.models
+    ttylog.profiles.repositories
+    ttylog.profiles.services
+    ttylog.profiles.queries
+    ttylog.profiles.uow
+    ttylog.posts.models
+    ttylog.posts.repositories
+    ttylog.posts.services
+    ttylog.posts.queries
+    ttylog.posts.uow
+    ttylog.follows
 allow_indirect_imports = True
