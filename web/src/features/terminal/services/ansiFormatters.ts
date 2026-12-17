@@ -186,8 +186,25 @@ export interface PasskeysFormatTexts {
   addedPrefix: string;
 }
 
+const MAN_ALIASES: Record<string, string> = {
+  "?": "help",
+  finger: "who",
+  search: "grep",
+  del: "rm",
+  delete: "rm",
+  show: "thread",
+  cat: "thread",
+  "+1": "like",
+  passkeys: "passkey",
+  xmas: "tree",
+  newyear: "tree",
+  cls: "clear",
+  exit: "logout",
+};
+
 export function formatManPageAnsi(command: string, texts: ManPageTexts): string[] {
-  const entry = texts.entries[command];
+  const canonical = MAN_ALIASES[command] ?? command;
+  const entry = texts.entries[canonical];
   if (!entry) {
     return [
       `${AMBER}${B}MANUAL:${R} ${WHITE}${command}${R}`,
@@ -196,7 +213,7 @@ export function formatManPageAnsi(command: string, texts: ManPageTexts): string[
     ];
   }
   return [
-    `${B}${BGREEN}${command.toUpperCase()}(1)${R}  ${GRAY}${texts.manualTitle}${R}`,
+    `${B}${BGREEN}${canonical.toUpperCase()}(1)${R}  ${GRAY}${texts.manualTitle}${R}`,
     "",
     `  ${AMBER}${B}${texts.synopsisLabel}${R}`,
     `    ${BCYAN}${entry.synopsis}${R}`,
