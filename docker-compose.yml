@@ -1,0 +1,87 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ttylog}
+      POSTGRES_USER: ${POSTGRES_USER:-ttylog}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ttylog_dev_password}
+    ports:
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
+    volumes:
+      - ttylog_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ttylog} -d ${POSTGRES_DB:-ttylog}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "${REDIS_HOST_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ttylog}:${POSTGRES_PASSWORD:-ttylog_dev_password}@postgres:5432/${POSTGRES_DB:-ttylog}
+      CORE_REDIS_URL: redis://redis:6379/0
+      WS_GATEWAY_REDIS_URL: redis://redis:6379/0
+      WS_GATEWAY_BROADCAST: redis
+    ports:
+      - "${PUBLIC_API_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+        NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL}
+        NEXT_PUBLIC_BASE_DOMAIN: ${NEXT_PUBLIC_BASE_DOMAIN}
+        NEXT_PUBLIC_BASE_SCHEME: ${NEXT_PUBLIC_BASE_SCHEME}
+        NEXT_PUBLIC_WEB_PORT: ${NEXT_PUBLIC_WEB_PORT}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      INTERNAL_API_URL: http://backend:8000
+      BASE_DOMAIN: ${BASE_DOMAIN:-localhost}
+      BASE_SCHEME: ${BASE_SCHEME:-http}
+      TTYLOG_EMAIL_DOMAIN: ${TTYLOG_EMAIL_DOMAIN:-ttylog.local}
+    ports:
+      - "${PUBLIC_WEB_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  ttylog_pgdata:
