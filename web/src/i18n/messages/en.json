@@ -11,7 +11,11 @@
       "posts": {
         "not_found": "Post not found.",
         "empty": "Post text cannot be empty.",
-        "too_long": "Post exceeds 500 characters."
+        "too_long": "Post exceeds 500 characters.",
+        "forbidden": "You can only modify or delete your own posts.",
+        "version_conflict": "Post was modified concurrently; refresh and retry.",
+        "already_liked": "You already liked this post.",
+        "not_liked": "You have not liked this post."
       },
       "follows": {
         "cannot_follow_self": "You cannot follow yourself.",
@@ -19,6 +23,7 @@
         "not_following": "You are not following that handle."
       },
       "invalid_credentials": "Invalid handle or password.",
+      "invalid_mfa": "Invalid TOTP or recovery code.",
       "account_locked": "Account temporarily locked due to failed attempts.",
       "password_too_weak": "Password is too weak (min 8 chars, avoid common words).",
       "not_authenticated": "Authentication required. Run 'login' or 'register'.",

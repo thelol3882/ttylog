@@ -36,16 +36,14 @@ export function TerminalScreenMobile({
       </header>
 
       <section className="mx-auto flex max-w-sm flex-col items-center gap-4 text-center">
-        <pre
-          aria-hidden
-          className="text-left text-xs leading-tight text-emerald-400/90 select-none"
-        >
-{`  ┌──────────────────────┐
-  │ >_ ttylog.bbs        │
-  │ [EPOLLIN] desktop    │
-  └──────────┬───────────┘
-         ────┴────`}
-        </pre>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/logo.png"
+          alt="ttylog"
+          width={64}
+          height={64}
+          className="h-16 w-16 rounded-2xl shadow-lg shadow-emerald-500/10"
+        />
 
         <div className="rounded border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
           {t("mobile.badge")}

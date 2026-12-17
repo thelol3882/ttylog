@@ -946,17 +946,17 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/posts/{seq_id}/reply/": {
+    "/api/v1/posts/tags/": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Trending Tags */
+        get: operations["trending_tags_api_v1_posts_tags__get"];
         put?: never;
-        /** Reply To Post */
-        post: operations["reply_to_post_api_v1_posts__seq_id__reply__post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -974,7 +974,44 @@ export interface paths {
         get: operations["get_post_api_v1_posts__seq_id___get"];
         put?: never;
         post?: never;
+        /** Delete Post */
+        delete: operations["delete_post_api_v1_posts__seq_id___delete"];
+        options?: never;
+        head?: never;
+        /** Edit Post */
+        patch: operations["edit_post_api_v1_posts__seq_id___patch"];
+        trace?: never;
+    };
+    "/api/v1/posts/{seq_id}/reply/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reply To Post */
+        post: operations["reply_to_post_api_v1_posts__seq_id__reply__post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/posts/{seq_id}/like/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Like Post */
+        post: operations["like_post_api_v1_posts__seq_id__like__post"];
+        /** Unlike Post */
+        delete: operations["unlike_post_api_v1_posts__seq_id__like__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1010,6 +1047,23 @@ export interface paths {
         post: operations["follow_user_api_v1_follows__nick___post"];
         /** Unfollow User */
         delete: operations["unfollow_user_api_v1_follows__nick___delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/presence/who/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who Online */
+        get: operations["who_online_api_v1_presence_who__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1255,6 +1309,15 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** LikeOut */
+        LikeOut: {
+            /** Post Seq Id */
+            post_seq_id: number;
+            /** Liked */
+            liked: boolean;
+            /** Likes Count */
+            likes_count: number;
+        };
         /** LoginIn */
         LoginIn: {
             /** Email */
@@ -1383,6 +1446,15 @@ export interface components {
             label: string;
             /** Group */
             group: string;
+        };
+        /** OnlineUserOut */
+        OnlineUserOut: {
+            /** User Id */
+            user_id: string;
+            /** Nick */
+            nick: string;
+            /** Idle Seconds */
+            idle_seconds: number;
         };
         /** Page[NotificationOut] */
         Page_NotificationOut_: {
@@ -1550,6 +1622,20 @@ export interface components {
             /** Body */
             body: string;
         };
+        /** PostDeleteOut */
+        PostDeleteOut: {
+            /** Deleted */
+            deleted: boolean;
+            /** Seq Id */
+            seq_id: number;
+        };
+        /** PostEditIn */
+        PostEditIn: {
+            /** Body */
+            body: string;
+            /** Version */
+            version?: number | null;
+        };
         /** PostOut */
         PostOut: {
             /** Seq Id */
@@ -1578,11 +1664,24 @@ export interface components {
             reply_to_nick: string | null;
             /** Reply Count */
             reply_count: number;
+            /** Likes Count */
+            likes_count: number;
+            /** Liked By Me */
+            liked_by_me: boolean;
+            /** Version */
+            version: number;
+            /** Edited */
+            edited: boolean;
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** PreferenceMetadataOut */
         PreferenceMetadataOut: {
@@ -1718,6 +1817,13 @@ export interface components {
             secret: string;
             /** Otpauth Uri */
             otpauth_uri: string;
+        };
+        /** TagStatOut */
+        TagStatOut: {
+            /** Tag */
+            tag: string;
+            /** Posts Count */
+            posts_count: number;
         };
         /** TokenPairOut */
         TokenPairOut: {
@@ -1877,6 +1983,13 @@ export interface components {
         WebPushSubscriptionUnregister: {
             /** Endpoint */
             endpoint: string;
+        };
+        /** WhoOut */
+        WhoOut: {
+            /** Count */
+            count: number;
+            /** Online */
+            online: components["schemas"]["OnlineUserOut"][];
         };
         /** WhoisOut */
         WhoisOut: {
@@ -3511,6 +3624,8 @@ export interface operations {
             query?: {
                 tag?: string | null;
                 author?: string | null;
+                q?: string | null;
+                following?: boolean;
                 limit?: number;
                 before_seq_id?: number | null;
             };
@@ -3573,6 +3688,135 @@ export interface operations {
             };
         };
     };
+    trending_tags_api_v1_posts_tags__get: {
+        parameters: {
+            query?: {
+                hours?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagStatOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_post_api_v1_posts__seq_id___get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_post_api_v1_posts__seq_id___delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostDeleteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_post_api_v1_posts__seq_id___patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostEditIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reply_to_post_api_v1_posts__seq_id__reply__post: {
         parameters: {
             query?: never;
@@ -3608,7 +3852,38 @@ export interface operations {
             };
         };
     };
-    get_post_api_v1_posts__seq_id___get: {
+    like_post_api_v1_posts__seq_id__like__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlike_post_api_v1_posts__seq_id__like__delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -3625,7 +3900,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PostOut"];
+                    "application/json": components["schemas"]["LikeOut"];
                 };
             };
             /** @description Validation Error */
@@ -3730,6 +4005,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    who_online_api_v1_presence_who__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhoOut"];
                 };
             };
         };

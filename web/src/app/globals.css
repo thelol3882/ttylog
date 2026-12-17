@@ -1,11 +1,48 @@
 @import "tailwindcss";
 
+:root,
+[data-theme="obsidian"] {
+  --tty-bg: #0d1117;
+  --tty-chrome: #0b0e14;
+  --tty-drawer: #0d1118;
+  --tty-border: #232a36;
+  --tty-fg: #e6edf3;
+  --tty-thumb: #262e3d;
+}
+
+[data-theme="gruvbox"] {
+  --tty-bg: #1d2021;
+  --tty-chrome: #181a1b;
+  --tty-drawer: #242627;
+  --tty-border: #3c3836;
+  --tty-fg: #ebdbb2;
+  --tty-thumb: #504945;
+}
+
+[data-theme="tokyo"] {
+  --tty-bg: #1a1b26;
+  --tty-chrome: #16161e;
+  --tty-drawer: #1f2335;
+  --tty-border: #2f3549;
+  --tty-fg: #c0caf5;
+  --tty-thumb: #3b4261;
+}
+
+[data-theme="phosphor"] {
+  --tty-bg: #07110a;
+  --tty-chrome: #040a06;
+  --tty-drawer: #0a170e;
+  --tty-border: #173321;
+  --tty-fg: #bbf7d0;
+  --tty-thumb: #1f4b2e;
+}
+
 @layer base {
   html,
   body {
     height: 100%;
-    background-color: #0d1117;
-    color: #e6edf3;
+    background-color: var(--tty-bg);
+    color: var(--tty-fg);
     font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
       monospace;
     -webkit-font-smoothing: antialiased;
@@ -15,7 +52,7 @@
 
 .tty-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #2a3240 #0d1117;
+  scrollbar-color: var(--tty-thumb) var(--tty-bg);
 }
 
 .tty-scroll::-webkit-scrollbar {
@@ -24,14 +61,14 @@
 }
 
 .tty-scroll::-webkit-scrollbar-track {
-  background: #0d1117;
+  background: var(--tty-bg);
 }
 
 .tty-scroll::-webkit-scrollbar-thumb {
-  background-color: #262e3d;
+  background-color: var(--tty-thumb);
   border-radius: 9999px;
 }
 
 .tty-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: #3a465c;
+  filter: brightness(1.25);
 }

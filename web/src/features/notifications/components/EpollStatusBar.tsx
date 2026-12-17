@@ -52,7 +52,7 @@ export function EpollStatusBar({
   const ws = wsLabel(wsState, Boolean(nick));
 
   return (
-    <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-zinc-800/90 bg-[#0b0e14] px-3 py-1.5 text-xs select-none">
+    <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[var(--tty-border)] bg-[var(--tty-chrome)] px-3 py-1.5 text-xs select-none">
       <div className="flex flex-wrap items-center gap-2 text-zinc-400">
         <span className="font-semibold text-emerald-400">[{identity}]</span>
         {subdomain ? (

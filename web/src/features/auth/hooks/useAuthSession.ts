@@ -7,14 +7,35 @@ import { clearSession, markHydrated, setSession } from "@/store/authSlice";
 import {
   bffFetchSession,
   bffLogin,
+  bffLoginWithPasskey,
   bffLogout,
   bffRegister,
+  bffVerifyMfa,
   type AuthActionResult,
 } from "../services/authClient";
 
 export function useAuthSession() {
   const dispatch = useDispatch<AppDispatch>();
   const auth = useSelector((state: RootState) => state.auth);
+
+  const commitResult = useCallback(
+    (res: AuthActionResult) => {
+      if (res.ok && !res.mfaRequired && res.user && res.accessToken && res.accessTokenExpires) {
+        dispatch(
+          setSession({
+            user: res.user,
+            accessToken: res.accessToken,
+            accessTokenExpires: res.accessTokenExpires,
+          }),
+        );
+        refreshCoordinator.notifyToken({
+          accessToken: res.accessToken,
+          accessTokenExpires: res.accessTokenExpires,
+        });
+      }
+    },
+    [dispatch],
+  );
 
   const syncSession = useCallback(async () => {
     try {
@@ -51,43 +72,34 @@ export function useAuthSession() {
   const login = useCallback(
     async (identifier: string, password: string): Promise<AuthActionResult> => {
       const res = await bffLogin(identifier, password);
-      if (res.ok && res.user && res.accessToken && res.accessTokenExpires) {
-        dispatch(
-          setSession({
-            user: res.user,
-            accessToken: res.accessToken,
-            accessTokenExpires: res.accessTokenExpires,
-          }),
-        );
-        refreshCoordinator.notifyToken({
-          accessToken: res.accessToken,
-          accessTokenExpires: res.accessTokenExpires,
-        });
-      }
+      commitResult(res);
       return res;
     },
-    [dispatch],
+    [commitResult],
   );
+
+  const verifyMfa = useCallback(
+    async (code: string): Promise<AuthActionResult> => {
+      const res = await bffVerifyMfa(code);
+      commitResult(res);
+      return res;
+    },
+    [commitResult],
+  );
+
+  const loginWithPasskey = useCallback(async (): Promise<AuthActionResult> => {
+    const res = await bffLoginWithPasskey();
+    commitResult(res);
+    return res;
+  }, [commitResult]);
 
   const register = useCallback(
     async (nick: string, password: string, bio = ""): Promise<AuthActionResult> => {
       const res = await bffRegister(nick, password, bio);
-      if (res.ok && res.user && res.accessToken && res.accessTokenExpires) {
-        dispatch(
-          setSession({
-            user: res.user,
-            accessToken: res.accessToken,
-            accessTokenExpires: res.accessTokenExpires,
-          }),
-        );
-        refreshCoordinator.notifyToken({
-          accessToken: res.accessToken,
-          accessTokenExpires: res.accessTokenExpires,
-        });
-      }
+      commitResult(res);
       return res;
     },
-    [dispatch],
+    [commitResult],
   );
 
   const logout = useCallback(async () => {
@@ -102,6 +114,8 @@ export function useAuthSession() {
     isAuthenticated: Boolean(auth.user && auth.accessToken),
     hydrated: auth.hydrated,
     login,
+    verifyMfa,
+    loginWithPasskey,
     register,
     logout,
   };

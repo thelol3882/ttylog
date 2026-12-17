@@ -19,7 +19,7 @@ export function EpollDrawer({ open, events, unreadCount, onAck, onClose }: Epoll
   return (
     <section
       aria-label="epoll interrupt panel"
-      className="shrink-0 border-t border-zinc-800 bg-[#0d1118]/95 px-3 py-2 text-xs backdrop-blur"
+      className="shrink-0 border-t border-[var(--tty-border)] bg-[var(--tty-drawer)]/95 px-3 py-2 text-xs backdrop-blur"
     >
       <div className="mb-1.5 flex items-center justify-between text-zinc-400">
         <div className="flex items-center gap-2">

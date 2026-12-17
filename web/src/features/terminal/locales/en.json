@@ -2,5 +2,6 @@
   "switchLocale": "Switch language (en / ru)",
   "livePrompt": "STREAMING feed.live — press Ctrl+C to exit",
   "inputLabel": "Terminal command input",
-  "inputPlaceholder": "Type 'help', 'feed', 'login', or 'register'..."
+  "inputPlaceholder": "Type 'help', 'feed', 'login', or 'register'...",
+  "candidates": "candidates:"
 }

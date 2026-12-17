@@ -1,5 +1,12 @@
 import { formatJoinedDate, formatPostTime } from "@/shared/lib/dates";
-import type { PostDisplayData, WhoisDisplayData } from "../types";
+import type {
+  OnlineUserDisplay,
+  PasskeyDisplay,
+  PostDisplayData,
+  SessionDisplay,
+  TagStatDisplay,
+  WhoisDisplayData,
+} from "../types";
 
 const R = "\x1b[0m";
 const B = "\x1b[1m";
@@ -15,6 +22,11 @@ const WHITE = "\x1b[97m";
 const GRAY = "\x1b[90m";
 
 const BODY_TOKEN_RE = /(#[a-zA-Z0-9_-]{1,32}|@[a-zA-Z0-9-]{2,32})/g;
+const STRIP_ANSI_RE = /\x1b\[[0-9;]*m/g;
+
+export function stripAnsi(text: string): string {
+  return text.replace(STRIP_ANSI_RE, "");
+}
 
 export interface MotdTexts {
   subtitle: string;
@@ -28,20 +40,33 @@ export interface HelpTexts {
   sectionIdentity: string;
   sectionTransmissions: string;
   sectionGraph: string;
+  sectionSecurity: string;
   sectionShell: string;
   cmdRegister: string;
   cmdLogin: string;
   cmdLogout: string;
   cmdWhois: string;
+  cmdWho: string;
   cmdBio: string;
   cmdPost: string;
   cmdFeed: string;
+  cmdMore: string;
+  cmdGrep: string;
   cmdReply: string;
   cmdThread: string;
+  cmdEdit: string;
+  cmdRm: string;
+  cmdLike: string;
+  cmdTags: string;
   cmdLive: string;
   cmdFollow: string;
   cmdEvents: string;
   cmdAck: string;
+  cmdMfa: string;
+  cmdPasskey: string;
+  cmdSessions: string;
+  cmdTheme: string;
+  cmdMan: string;
   cmdClear: string;
   cmdLang: string;
   cmdShortcuts: string;
@@ -64,32 +89,39 @@ export function formatMotdAnsi(params: {
     : `${GRAY}node:${R} ${WHITE}tty0.bbs${R} ${D}· ${params.texts.nodeInfo}${R}`;
 
   return [
-    `${BGREEN}${B}  ┌┬┐┌┬┐┬ ┬┬  ┌─┐┌─┐${R}  ${GRAY}v0.1.0 // ${params.texts.subtitle}${R}`,
+    `${BGREEN}${B}  ┌┬┐┌┬┐┬ ┬┬  ┌─┐┌─┐${R}  ${GRAY}v0.2.0 // ${params.texts.subtitle}${R}`,
     `${BGREEN}${B}   │  │ └┬┘│  │ ││ ┬${R}  ${hostNote}`,
     `${GREEN}   ┴  ┴  ┴ ┴─┘└─┘└─┘${R}  ${D}${params.texts.startHint}${R}`,
-    `${GRAY}${"─".repeat(72)}${R}`,
+    `${GRAY}${"─".repeat(76)}${R}`,
   ];
 }
 
 export function formatHelpManAnsi(texts: HelpTexts): string[] {
   const row = (cmd: string, desc: string) =>
-    `  ${BCYAN}${cmd.padEnd(32)}${R}${WHITE}${desc}${R}`;
+    `  ${BCYAN}${cmd.padEnd(36)}${R}${WHITE}${desc}${R}`;
 
   return [
-    `${B}${BGREEN}TTYLOG(1)${R}                   ${GRAY}${texts.title}${R}                   ${B}${BGREEN}TTYLOG(1)${R}`,
+    `${B}${BGREEN}TTYLOG(1)${R}                     ${GRAY}${texts.title}${R}                     ${B}${BGREEN}TTYLOG(1)${R}`,
     "",
     `${AMBER}${B}${texts.sectionIdentity}${R}`,
     row("register [nick] [password]", texts.cmdRegister),
-    row("login [nick] [password]", texts.cmdLogin),
+    row("login [nick | --passkey]", texts.cmdLogin),
     row("logout", texts.cmdLogout),
     row("whois [nick]", texts.cmdWhois),
+    row("who  (finger)", texts.cmdWho),
     row('bio "<text>"', texts.cmdBio),
     "",
     `${AMBER}${B}${texts.sectionTransmissions}${R}`,
     row('post "<text>"', texts.cmdPost),
-    row("feed [--tag T] [--limit 20]", texts.cmdFeed),
+    row("feed [--following] [--tag T] [-n N]", texts.cmdFeed),
+    row("more", texts.cmdMore),
+    row("grep <query>", texts.cmdGrep),
     row('reply <id> "<text>"', texts.cmdReply),
     row("thread <id>", texts.cmdThread),
+    row('edit <id> "<text>"', texts.cmdEdit),
+    row("rm <id>", texts.cmdRm),
+    row("like <id> / unlike <id>", texts.cmdLike),
+    row("tags [--all]", texts.cmdTags),
     row("live", texts.cmdLive),
     "",
     `${AMBER}${B}${texts.sectionGraph}${R}`,
@@ -97,10 +129,76 @@ export function formatHelpManAnsi(texts: HelpTexts): string[] {
     row("events [--watch]", texts.cmdEvents),
     row("ack", texts.cmdAck),
     "",
+    `${AMBER}${B}${texts.sectionSecurity}${R}`,
+    row("mfa [status|enable|disable|codes]", texts.cmdMfa),
+    row("passkey [list|add [name]|rm|login]", texts.cmdPasskey),
+    row("sessions [list|revoke <id>]", texts.cmdSessions),
+    "",
     `${AMBER}${B}${texts.sectionShell}${R}`,
+    row("theme [obsidian|gruvbox|tokyo|phosphor]", texts.cmdTheme),
+    row("man <command>", texts.cmdMan),
     row("clear  (Ctrl+L)", texts.cmdClear),
     row("lang <en|ru>", texts.cmdLang),
-    row("Ctrl+E / Ctrl+C / Tab / ↑↓", texts.cmdShortcuts),
+    row("Ctrl+E / Ctrl+C / Tab / && / | grep", texts.cmdShortcuts),
+    "",
+  ];
+}
+
+export interface ManPageTexts {
+  manualTitle: string;
+  synopsisLabel: string;
+  descriptionLabel: string;
+  notFound: string;
+  entries: Record<string, { synopsis: string; body: string }>;
+}
+
+export interface PostFormatTexts {
+  edited: string;
+  replies: (count: number) => string;
+}
+
+export interface WhoisFormatTexts {
+  followingBadge: string;
+  noBio: string;
+  joined: string;
+  posts: string;
+  followers: string;
+  following: string;
+}
+
+export interface WhoFormatTexts {
+  active: string;
+  idleSeconds: (seconds: number) => string;
+}
+
+export interface SessionsFormatTexts {
+  header: string;
+  currentBadge: string;
+  unknownDevice: string;
+}
+
+export interface PasskeysFormatTexts {
+  header: string;
+  addedPrefix: string;
+}
+
+export function formatManPageAnsi(command: string, texts: ManPageTexts): string[] {
+  const entry = texts.entries[command];
+  if (!entry) {
+    return [
+      `${AMBER}${B}MANUAL:${R} ${WHITE}${command}${R}`,
+      `  ${GRAY}${texts.notFound}${R}`,
+      "",
+    ];
+  }
+  return [
+    `${B}${BGREEN}${command.toUpperCase()}(1)${R}  ${GRAY}${texts.manualTitle}${R}`,
+    "",
+    `  ${AMBER}${B}${texts.synopsisLabel}${R}`,
+    `    ${BCYAN}${entry.synopsis}${R}`,
+    "",
+    `  ${AMBER}${B}${texts.descriptionLabel}${R}`,
+    ...entry.body.split("\n").map((line) => `    ${WHITE}${line}${R}`),
     "",
   ];
 }
@@ -122,34 +220,47 @@ export function formatSystemErr(code: string, message: string): string {
   return `${RED}${B}[ERR ${code}]${R} ${WHITE}${message}${R}`;
 }
 
-export function formatPostAnsi(post: PostDisplayData, opts?: { live?: boolean }): string[] {
+export function formatPostAnsi(
+  post: PostDisplayData,
+  opts?: { live?: boolean; texts?: PostFormatTexts },
+): string[] {
   const liveTag = opts?.live ? `${BCYAN}${B}[LIVE]${R} ` : "";
   const replyRef = post.reply_to_seq_id
     ? ` ${GRAY}↳ #${post.reply_to_seq_id}${post.reply_to_nick ? ` @${post.reply_to_nick}` : ""}${R}`
     : "";
-  const replyCount = post.reply_count > 0 ? ` ${D}[${post.reply_count} replies]${R}` : "";
+  const editedLabel = opts?.texts?.edited ?? "edited";
+  const editedTag = post.edited ? ` ${D}(${editedLabel})${R}` : "";
+  const likesCount = post.likes_count ?? 0;
+  const likesTag =
+    likesCount > 0
+      ? `  ${post.liked_by_me ? RED : GRAY}♥ ${likesCount}${R}`
+      : "";
+  const replyText = opts?.texts
+    ? opts.texts.replies(post.reply_count)
+    : `${post.reply_count} replies`;
+  const replyCount = post.reply_count > 0 ? `  ${D}[${replyText}]${R}` : "";
   const header =
     `  ${liveTag}${AMBER}#${post.seq_id}${R} ` +
     `${BGREEN}${B}@${post.author_nick}${R}${replyRef}  ` +
-    `${GRAY}${formatPostTime(post.created_at)}${R}${replyCount}`;
+    `${GRAY}${formatPostTime(post.created_at)}${R}${editedTag}${likesTag}${replyCount}`;
   const body = `    ${WHITE}${highlightBodyAnsi(post.body)}${R}`;
   return [header, body];
 }
 
-export function formatWhoisAnsi(profile: WhoisDisplayData): string[] {
+export function formatWhoisAnsi(profile: WhoisDisplayData, texts: WhoisFormatTexts): string[] {
   const border = `${GRAY}${"─".repeat(66)}${R}`;
-  const followBadge = profile.is_following ? ` ${CYAN}[FOLLOWING]${R}` : "";
+  const followBadge = profile.is_following ? ` ${CYAN}[${texts.followingBadge}]${R}` : "";
   const bioLine = profile.bio
     ? `  ${WHITE}${highlightBodyAnsi(profile.bio)}${R}`
-    : `  ${D}<no bio set>${R}`;
+    : `  ${D}${texts.noBio}${R}`;
   return [
     border,
     `  ${BGREEN}${B}@${profile.nick}${R}${followBadge}  ${D}${profile.subdomain_url}${R}`,
     bioLine,
-    `  ${GRAY}joined:${R} ${WHITE}${formatJoinedDate(profile.created_at)}${R}` +
-      `  ${GRAY}│${R} ${AMBER}${profile.posts_count}${R} posts` +
-      `  ${GRAY}│${R} ${AMBER}${profile.followers_count}${R} followers` +
-      `  ${GRAY}│${R} ${AMBER}${profile.following_count}${R} following`,
+    `  ${GRAY}${texts.joined}:${R} ${WHITE}${formatJoinedDate(profile.created_at)}${R}` +
+      `  ${GRAY}│${R} ${AMBER}${profile.posts_count}${R} ${texts.posts}` +
+      `  ${GRAY}│${R} ${AMBER}${profile.followers_count}${R} ${texts.followers}` +
+      `  ${GRAY}│${R} ${AMBER}${profile.following_count}${R} ${texts.following}`,
     `  ${GRAY}curl:${R} ${CYAN}curl ${profile.subdomain_url}${R}`,
     border,
   ];
@@ -159,8 +270,9 @@ export function formatThreadAnsi(
   root: PostDisplayData,
   replies: PostDisplayData[],
   noRepliesText: string,
+  postTexts?: PostFormatTexts,
 ): string[] {
-  const lines: string[] = [...formatPostAnsi(root)];
+  const lines: string[] = [...formatPostAnsi(root, { texts: postTexts })];
   if (replies.length === 0) {
     lines.push(`    ${GRAY}└─ ${D}${noRepliesText}${R}`);
     return lines;
@@ -169,11 +281,77 @@ export function formatThreadAnsi(
     const isLast = idx === replies.length - 1;
     const branch = isLast ? "└─" : "├─";
     const stem = isLast ? "  " : "│ ";
+    const likes = (reply.likes_count ?? 0) > 0 ? `  ${GRAY}♥ ${reply.likes_count}${R}` : "";
     lines.push(
       `    ${GRAY}${branch}${R} ${AMBER}#${reply.seq_id}${R} ` +
-        `${BGREEN}${B}@${reply.author_nick}${R}  ${GRAY}${formatPostTime(reply.created_at)}${R}`,
+        `${BGREEN}${B}@${reply.author_nick}${R}  ${GRAY}${formatPostTime(reply.created_at)}${R}${likes}`,
     );
     lines.push(`    ${GRAY}${stem}${R}   ${WHITE}${highlightBodyAnsi(reply.body)}${R}`);
   });
   return lines;
+}
+
+export function formatTagsAnsi(tags: TagStatDisplay[], title: string): string[] {
+  const lines = [`  ${AMBER}${B}${title}${R}`];
+  for (const item of tags) {
+    const bar = "▪".repeat(Math.min(20, Math.max(1, item.posts_count)));
+    lines.push(
+      `    ${CYAN}#${item.tag.padEnd(20)}${R} ${AMBER}${String(item.posts_count).padStart(3)}${R}  ${GREEN}${bar}${R}`,
+    );
+  }
+  return lines;
+}
+
+export function formatWhoAnsi(
+  users: OnlineUserDisplay[],
+  title: string,
+  texts: WhoFormatTexts,
+): string[] {
+  const lines = [`  ${BGREEN}${B}${title}${R}`];
+  for (const u of users) {
+    const idle = u.idle_seconds < 5 ? texts.active : texts.idleSeconds(u.idle_seconds);
+    lines.push(`    ${BGREEN}●${R} ${WHITE}@${u.nick.padEnd(20)}${R} ${GRAY}${idle}${R}`);
+  }
+  return lines;
+}
+
+export function formatSessionsAnsi(
+  sessions: SessionDisplay[],
+  texts: SessionsFormatTexts,
+): string[] {
+  const lines = [`  ${AMBER}${B}${texts.header}${R}`];
+  for (const s of sessions) {
+    const badge = s.is_current ? ` ${BGREEN}[${texts.currentBadge}]${R}` : "";
+    const dev = s.device_name || texts.unknownDevice;
+    const ip = s.ip_address || "-";
+    lines.push(
+      `    ${CYAN}${s.id}${R}${badge}  ${WHITE}${dev}${R}  ${GRAY}${ip} · ${formatPostTime(s.last_used_at || s.created_at)}${R}`,
+    );
+  }
+  return lines;
+}
+
+export function formatPasskeysAnsi(
+  passkeys: PasskeyDisplay[],
+  texts: PasskeysFormatTexts,
+): string[] {
+  const lines = [`  ${AMBER}${B}${texts.header}${R}`];
+  for (const p of passkeys) {
+    lines.push(
+      `    ${CYAN}${p.id}${R}  ${WHITE}${p.name}${R}  ${GRAY}${texts.addedPrefix} ${formatJoinedDate(p.created_at)}${R}`,
+    );
+  }
+  return lines;
+}
+
+export function formatRecoveryCodesAnsi(codes: string[], warning: string): string[] {
+  const border = `${AMBER}${"─".repeat(62)}${R}`;
+  const rows: string[] = [border, `  ${AMBER}${B}⚠  ${warning}${R}`, ""];
+  for (let i = 0; i < codes.length; i += 2) {
+    const left = (codes[i] ?? "").padEnd(22);
+    const right = codes[i + 1] ?? "";
+    rows.push(`    ${BGREEN}${B}${left}${R}${BGREEN}${B}${right}${R}`);
+  }
+  rows.push("", border);
+  return rows;
 }

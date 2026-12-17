@@ -181,24 +181,22 @@ export function TerminalShell({
   const who = nick ?? "guest";
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[#0d1117]">
-      <header className="flex shrink-0 items-center justify-between border-b border-zinc-800/80 bg-[#0b0e14] px-3 py-1.5 text-xs select-none">
+    <div className="flex min-h-0 flex-1 flex-col bg-[var(--tty-bg)]">
+      <header className="flex shrink-0 items-center justify-between border-b border-[var(--tty-border)] bg-[var(--tty-chrome)] px-3 py-1.5 text-xs select-none">
         <div className="flex items-center gap-2">
           <span className="flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-rose-500/70" />
             <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/70" />
           </span>
-          <svg
-            aria-hidden
-            viewBox="0 0 32 32"
-            className="ml-1.5 h-4 w-4 shrink-0"
-          >
-            <rect width="32" height="32" rx="7" fill="#131922" stroke="#2B3545" strokeWidth="1.5" />
-            <path d="M8 10.5L14.5 16L8 21.5" fill="none" stroke="#3FB950" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-            <line x1="16.5" y1="21.5" x2="23.5" y2="21.5" stroke="#38BDF8" strokeWidth="2.8" strokeLinecap="round" />
-            <circle cx="23.5" cy="11" r="2.2" fill="#FBBF24" />
-          </svg>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo.png"
+            alt="ttylog"
+            width={18}
+            height={18}
+            className="ml-1.5 h-4.5 w-4.5 shrink-0 rounded-[4px]"
+          />
           <span className="font-semibold tracking-wide text-zinc-300">
             tty0 — {subdomain ? `${subdomain}.ttylog` : "ttylog.bbs"}
           </span>
@@ -252,7 +250,7 @@ export function TerminalShell({
 
           {tabHint ? (
             <div className="pt-1 text-xs text-zinc-500">
-              <span className="text-cyan-400/80">candidates:</span> {tabHint}
+              <span className="text-cyan-400/80">{t("candidates")}</span> {tabHint}
             </div>
           ) : null}
 

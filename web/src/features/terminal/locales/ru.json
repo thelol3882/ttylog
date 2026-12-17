@@ -2,5 +2,6 @@
   "switchLocale": "Переключить язык (en / ru)",
   "livePrompt": "ПОТОК feed.live — нажмите Ctrl+C для выхода",
   "inputLabel": "Ввод команды терминала",
-  "inputPlaceholder": "Введите 'help', 'feed', 'login' или 'register'..."
+  "inputPlaceholder": "Введите 'help', 'feed', 'login' или 'register'...",
+  "candidates": "варианты:"
 }

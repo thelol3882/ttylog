@@ -3,13 +3,32 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useAuthSession } from "@/features/auth";
+import {
+  bffRegisterPasskey,
+  bffRegenerateRecoveryCodes,
+  bffTotpActivate,
+  bffTotpConfirm,
+  bffTotpDisable,
+  bffTotpEnroll,
+  bffTotpStatus,
+  useAuthSession,
+  useDeletePasskeyMutation,
+  useLazyListPasskeysQuery,
+  useLazyListSessionsQuery,
+  useRevokeSessionMutation,
+} from "@/features/auth";
 import {
   useCreatePostMutation,
+  useDeletePostMutation,
+  useEditPostMutation,
   useLazyGetFeedQuery,
   useLazyGetPostQuery,
   useLazyGetPostRepliesQuery,
+  useLazyGetTrendingTagsQuery,
+  useLazyGetWhoOnlineQuery,
+  useLikePostMutation,
   useReplyToPostMutation,
+  useUnlikePostMutation,
   type PostItem,
 } from "@/features/feed";
 import {
@@ -27,20 +46,40 @@ import {
 import {
   TerminalShell,
   formatHelpManAnsi,
+  formatManPageAnsi,
   formatMotdAnsi,
+  formatPasskeysAnsi,
   formatPostAnsi,
   formatPromptEcho,
+  formatRecoveryCodesAnsi,
+  formatSessionsAnsi,
   formatSystemErr,
   formatSystemInfo,
   formatSystemOk,
+  formatTagsAnsi,
   formatThreadAnsi,
+  formatWhoAnsi,
   formatWhoisAnsi,
+  isTerminalTheme,
+  loadSavedTheme,
   parseCommand,
   redactHistoryCommand,
+  renderQrAnsi,
+  saveTheme,
+  splitChainedCommands,
+  splitPipeGrep,
+  stripAnsi,
   type HelpTexts,
   type InteractivePrompt,
+  type ManPageTexts,
   type MotdTexts,
+  type PasskeysFormatTexts,
+  type PostFormatTexts,
+  type SessionsFormatTexts,
   type TerminalLine,
+  type TerminalTheme,
+  type WhoFormatTexts,
+  type WhoisFormatTexts,
 } from "@/features/terminal";
 import { API_ERROR_CODES, extractApiError } from "@/shared/api/errorCodes";
 import { env } from "@/shared/config/env";
@@ -50,6 +89,14 @@ import { TerminalScreenMobile } from "./TerminalScreenMobile";
 
 interface TerminalScreenWidgetProps {
   initialSubdomain: string | null;
+}
+
+interface FeedCursorState {
+  tag?: string;
+  author?: string;
+  following: boolean;
+  limit: number;
+  nextBeforeSeqId: number | null;
 }
 
 let lineSeq = 0;
@@ -64,7 +111,8 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
   const tCommon = useTranslations("common");
   const tWidget = useTranslations("widget.terminal-screen");
 
-  const { user, isAuthenticated, login, register, logout } = useAuthSession();
+  const { user, isAuthenticated, login, verifyMfa, loginWithPasskey, register, logout } =
+    useAuthSession();
   const epoll = useEpollNotifications(user?.id ?? null);
 
   const motdTexts: MotdTexts = useMemo(
@@ -83,20 +131,33 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
       sectionIdentity: tWidget("help.sectionIdentity"),
       sectionTransmissions: tWidget("help.sectionTransmissions"),
       sectionGraph: tWidget("help.sectionGraph"),
+      sectionSecurity: tWidget("help.sectionSecurity"),
       sectionShell: tWidget("help.sectionShell"),
       cmdRegister: tWidget("help.cmdRegister"),
       cmdLogin: tWidget("help.cmdLogin"),
       cmdLogout: tWidget("help.cmdLogout"),
       cmdWhois: tWidget("help.cmdWhois"),
+      cmdWho: tWidget("help.cmdWho"),
       cmdBio: tWidget("help.cmdBio"),
       cmdPost: tWidget("help.cmdPost"),
       cmdFeed: tWidget("help.cmdFeed"),
+      cmdMore: tWidget("help.cmdMore"),
+      cmdGrep: tWidget("help.cmdGrep"),
       cmdReply: tWidget("help.cmdReply"),
       cmdThread: tWidget("help.cmdThread"),
+      cmdEdit: tWidget("help.cmdEdit"),
+      cmdRm: tWidget("help.cmdRm"),
+      cmdLike: tWidget("help.cmdLike"),
+      cmdTags: tWidget("help.cmdTags"),
       cmdLive: tWidget("help.cmdLive"),
       cmdFollow: tWidget("help.cmdFollow"),
       cmdEvents: tWidget("help.cmdEvents"),
       cmdAck: tWidget("help.cmdAck"),
+      cmdMfa: tWidget("help.cmdMfa"),
+      cmdPasskey: tWidget("help.cmdPasskey"),
+      cmdSessions: tWidget("help.cmdSessions"),
+      cmdTheme: tWidget("help.cmdTheme"),
+      cmdMan: tWidget("help.cmdMan"),
       cmdClear: tWidget("help.cmdClear"),
       cmdLang: tWidget("help.cmdLang"),
       cmdShortcuts: tWidget("help.cmdShortcuts"),
@@ -104,6 +165,92 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
     [tWidget],
   );
 
+  const postTexts: PostFormatTexts = useMemo(
+    () => ({
+      edited: tWidget("fmt.edited"),
+      replies: (count: number) => tWidget("fmt.repliesCount", { count }),
+    }),
+    [tWidget],
+  );
+
+  const whoisTexts: WhoisFormatTexts = useMemo(
+    () => ({
+      followingBadge: tWidget("fmt.followingBadge"),
+      noBio: tWidget("fmt.noBio"),
+      joined: tWidget("fmt.joined"),
+      posts: tWidget("fmt.posts"),
+      followers: tWidget("fmt.followers"),
+      following: tWidget("fmt.following"),
+    }),
+    [tWidget],
+  );
+
+  const whoTexts: WhoFormatTexts = useMemo(
+    () => ({
+      active: tWidget("fmt.active"),
+      idleSeconds: (seconds: number) => tWidget("fmt.idleSeconds", { seconds }),
+    }),
+    [tWidget],
+  );
+
+  const sessionsTexts: SessionsFormatTexts = useMemo(
+    () => ({
+      header: tWidget("fmt.activeSessions"),
+      currentBadge: tWidget("fmt.currentBadge"),
+      unknownDevice: tWidget("fmt.unknownDevice"),
+    }),
+    [tWidget],
+  );
+
+  const passkeysTexts: PasskeysFormatTexts = useMemo(
+    () => ({
+      header: tWidget("fmt.registeredPasskeys"),
+      addedPrefix: tWidget("fmt.addedPrefix"),
+    }),
+    [tWidget],
+  );
+
+  const manPageTexts: ManPageTexts = useMemo(
+    () => ({
+      manualTitle: tWidget("man.manualTitle"),
+      synopsisLabel: tWidget("man.synopsisLabel"),
+      descriptionLabel: tWidget("man.descriptionLabel"),
+      notFound: tWidget("man.notFound"),
+      entries: {
+        feed: {
+          synopsis: "feed [--following] [--tag <tag>] [--author <nick>] [--limit <n>] [| grep <term>]",
+          body: tWidget("man.feed"),
+        },
+        mfa: {
+          synopsis: "mfa [status | enable | disable | codes]",
+          body: tWidget("man.mfa"),
+        },
+        passkey: {
+          synopsis: "passkey [list | add [name] | rm <id> | login]",
+          body: tWidget("man.passkey"),
+        },
+        sessions: {
+          synopsis: "sessions [list | revoke <id>]",
+          body: tWidget("man.sessions"),
+        },
+        edit: {
+          synopsis: 'edit <post_id> "<new text>"',
+          body: tWidget("man.edit"),
+        },
+        thread: {
+          synopsis: "thread <post_id>",
+          body: tWidget("man.thread"),
+        },
+        theme: {
+          synopsis: "theme [obsidian | gruvbox | tokyo | phosphor]",
+          body: tWidget("man.theme"),
+        },
+      },
+    }),
+    [tWidget],
+  );
+
+  const [theme, setTheme] = useState<TerminalTheme>(() => loadSavedTheme());
   const [lines, setLines] = useState<TerminalLine[]>(() =>
     makeLines(
       formatMotdAnsi({
@@ -117,24 +264,52 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
   const [liveActive, setLiveActive] = useState(false);
   const [interactivePrompt, setInteractivePrompt] = useState<InteractivePrompt | null>(null);
   const [knownNicks, setKnownNicks] = useState<string[]>([]);
+  const feedCursorRef = useRef<FeedCursorState | null>(null);
 
   const [triggerFeed] = useLazyGetFeedQuery();
   const [triggerPost] = useLazyGetPostQuery();
   const [triggerPostReplies] = useLazyGetPostRepliesQuery();
+  const [triggerTrendingTags] = useLazyGetTrendingTagsQuery();
+  const [triggerWhoOnline] = useLazyGetWhoOnlineQuery();
   const [createPost] = useCreatePostMutation();
+  const [editPost] = useEditPostMutation();
+  const [deletePost] = useDeletePostMutation();
   const [replyToPost] = useReplyToPostMutation();
+  const [likePost] = useLikePostMutation();
+  const [unlikePost] = useUnlikePostMutation();
   const [triggerWhois] = useLazyGetWhoisQuery();
   const [updateBio] = useUpdateBioMutation();
   const [followUser] = useFollowUserMutation();
   const [unfollowUser] = useUnfollowUserMutation();
   const [triggerSearchNicks] = useLazySearchNicksQuery();
+  const [triggerListSessions] = useLazyListSessionsQuery();
+  const [revokeSession] = useRevokeSessionMutation();
+  const [triggerListPasskeys] = useLazyListPasskeysQuery();
+  const [deletePasskey] = useDeletePasskeyMutation();
 
   const bootstrappedRef = useRef(false);
   const liveSeenRef = useRef<Set<number>>(new Set());
 
   const append = useCallback((...ansiLines: string[]) => {
-    setLines((prev) => [...prev, ...makeLines(ansiLines)].slice(-600));
+    setLines((prev) => [...prev, ...makeLines(ansiLines)].slice(-800));
   }, []);
+
+  const appendFiltered = useCallback(
+    (ansiLines: string[], pipeGrep: string | null) => {
+      if (!pipeGrep) {
+        append(...ansiLines);
+        return;
+      }
+      const needle = pipeGrep.toLowerCase();
+      const matched = ansiLines.filter((line) => stripAnsi(line).toLowerCase().includes(needle));
+      if (matched.length === 0) {
+        append(formatSystemInfo(tWidget("grepEmpty", { query: pipeGrep })));
+      } else {
+        append(...matched);
+      }
+    },
+    [append, tWidget],
+  );
 
   const translateError = useCallback(
     (code: string, fallback: string) => {
@@ -155,6 +330,14 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
           return tCommon("errors.posts.empty");
         case API_ERROR_CODES.POST_TOO_LONG:
           return tCommon("errors.posts.too_long");
+        case API_ERROR_CODES.POST_FORBIDDEN:
+          return tCommon("errors.posts.forbidden");
+        case API_ERROR_CODES.POST_VERSION_CONFLICT:
+          return tCommon("errors.posts.version_conflict");
+        case API_ERROR_CODES.ALREADY_LIKED:
+          return tCommon("errors.posts.already_liked");
+        case API_ERROR_CODES.NOT_LIKED:
+          return tCommon("errors.posts.not_liked");
         case API_ERROR_CODES.CANNOT_FOLLOW_SELF:
           return tCommon("errors.follows.cannot_follow_self");
         case API_ERROR_CODES.ALREADY_FOLLOWING:
@@ -163,6 +346,8 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
           return tCommon("errors.follows.not_following");
         case API_ERROR_CODES.INVALID_CREDENTIALS:
           return tCommon("errors.invalid_credentials");
+        case API_ERROR_CODES.INVALID_MFA:
+          return tCommon("errors.invalid_mfa");
         case API_ERROR_CODES.ACCOUNT_LOCKED:
           return tCommon("errors.account_locked");
         case API_ERROR_CODES.PASSWORD_TOO_WEAK:
@@ -200,7 +385,6 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
     };
   }, [triggerSearchNicks]);
 
-  // Subdomain bootstrap: automatically inspect `<nick>.<domain>` profile + recent posts.
   useEffect(() => {
     if (!initialSubdomain || bootstrappedRef.current) return;
     bootstrappedRef.current = true;
@@ -209,14 +393,14 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
       append(formatSystemInfo(tWidget("loadingSubdomain", { nick: initialSubdomain })));
       try {
         const profile = await triggerWhois(initialSubdomain).unwrap();
-        append(...formatWhoisAnsi(profile));
+        append(...formatWhoisAnsi(profile, whoisTexts));
         const feed = await triggerFeed({ author: profile.nick, limit: 10 }).unwrap();
         if (feed.items.length === 0) {
           append(formatSystemInfo(tWidget("noPostsYet")));
         } else {
           append("");
           for (const item of feed.items) {
-            append(...formatPostAnsi(item), "");
+            append(...formatPostAnsi(item, { texts: postTexts }), "");
           }
         }
       } catch (err) {
@@ -226,18 +410,25 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
         setBusy(false);
       }
     })();
-  }, [initialSubdomain, append, tWidget, triggerWhois, triggerFeed, translateError]);
+  }, [
+    initialSubdomain,
+    append,
+    tWidget,
+    whoisTexts,
+    postTexts,
+    triggerWhois,
+    triggerFeed,
+    translateError,
+  ]);
 
-  // Real-time `feed.live` WebSocket subscription while `live` mode is active.
   useSubscription(liveActive && isAuthenticated ? "feed.live" : null, (type, data) => {
     if (type !== "post.created") return;
     const post = data as unknown as PostItem;
     if (liveSeenRef.current.has(post.seq_id)) return;
     liveSeenRef.current.add(post.seq_id);
-    append(...formatPostAnsi(post, { live: true }), "");
+    append(...formatPostAnsi(post, { live: true, texts: postTexts }), "");
   });
 
-  // Polling fallback when an unauthenticated guest activates `live`.
   useEffect(() => {
     if (!liveActive || isAuthenticated) return;
     const timer = window.setInterval(() => {
@@ -249,7 +440,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
             .filter((item) => !liveSeenRef.current.has(item.seq_id));
           for (const item of fresh) {
             liveSeenRef.current.add(item.seq_id);
-            append(...formatPostAnsi(item, { live: true }), "");
+            append(...formatPostAnsi(item, { live: true, texts: postTexts }), "");
           }
         } catch {
           // ignore transient poll error
@@ -257,7 +448,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
       })();
     }, 3000);
     return () => window.clearInterval(timer);
-  }, [liveActive, isAuthenticated, triggerFeed, append]);
+  }, [liveActive, isAuthenticated, triggerFeed, append, postTexts]);
 
   const switchLocale = useCallback(
     async (next: "en" | "ru") => {
@@ -276,6 +467,118 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
     async (rawValue: string) => {
       if (!interactivePrompt) return;
       const val = interactivePrompt.masked ? rawValue : rawValue.trim();
+
+      if (interactivePrompt.kind === "mfa_login") {
+        setBusy(true);
+        try {
+          const res = await verifyMfa(val.trim());
+          if (res.ok && res.user) {
+            setInteractivePrompt(null);
+            append(formatSystemOk(tWidget("loggedIn", { nick: res.user.nick })));
+            void refreshKnownNicks();
+          } else {
+            append(
+              formatSystemErr(
+                res.errorCode ?? "invalid_mfa",
+                translateError(res.errorCode ?? "invalid_mfa", res.errorMessage ?? ""),
+              ),
+            );
+          }
+        } finally {
+          setBusy(false);
+        }
+        return;
+      }
+
+      if (interactivePrompt.kind === "mfa_enable") {
+        if (interactivePrompt.step === "code") {
+          setBusy(true);
+          try {
+            const res = await bffTotpConfirm(val.trim());
+            if (!res.ok || !res.codes) {
+              append(
+                formatSystemErr(
+                  res.errorCode ?? "invalid_mfa",
+                  translateError(res.errorCode ?? "invalid_mfa", res.errorMessage ?? ""),
+                ),
+              );
+              return;
+            }
+            append(...formatRecoveryCodesAnsi(res.codes, tWidget("mfaRecoveryWarning")));
+            setInteractivePrompt({
+              kind: "mfa_enable",
+              step: "ack_codes",
+              label: tWidget("promptMfaAckCodes"),
+              masked: false,
+            });
+          } finally {
+            setBusy(false);
+          }
+          return;
+        }
+        if (interactivePrompt.step === "ack_codes") {
+          if (val.toLowerCase() !== "saved") {
+            append(formatSystemInfo(tWidget("mfaAckRetry")));
+            return;
+          }
+          setInteractivePrompt(null);
+          setBusy(true);
+          try {
+            const res = await bffTotpActivate();
+            if (res.ok) {
+              append(formatSystemOk(tWidget("mfaActivated")));
+            } else {
+              append(
+                formatSystemErr(
+                  res.errorCode ?? "error",
+                  translateError(res.errorCode ?? "error", res.errorMessage ?? ""),
+                ),
+              );
+            }
+          } finally {
+            setBusy(false);
+          }
+          return;
+        }
+      }
+
+      if (interactivePrompt.kind === "mfa_disable" || interactivePrompt.kind === "mfa_codes") {
+        const isDisable = interactivePrompt.kind === "mfa_disable";
+        setInteractivePrompt(null);
+        const trimmed = val.trim();
+        const isTotpCode = /^\d{6}$/.test(trimmed) || /^[A-Za-z0-9]{4,5}-[A-Za-z0-9]{4,5}$/.test(trimmed);
+        const proof = isTotpCode ? { code: trimmed } : { password: val };
+        setBusy(true);
+        try {
+          if (isDisable) {
+            const res = await bffTotpDisable(proof);
+            if (res.ok) append(formatSystemOk(tWidget("mfaDisabled")));
+            else {
+              append(
+                formatSystemErr(
+                  res.errorCode ?? "error",
+                  translateError(res.errorCode ?? "error", res.errorMessage ?? ""),
+                ),
+              );
+            }
+          } else {
+            const res = await bffRegenerateRecoveryCodes(proof);
+            if (res.ok && res.codes) {
+              append(...formatRecoveryCodesAnsi(res.codes, tWidget("mfaRecoveryWarning")));
+            } else {
+              append(
+                formatSystemErr(
+                  res.errorCode ?? "error",
+                  translateError(res.errorCode ?? "error", res.errorMessage ?? ""),
+                ),
+              );
+            }
+          }
+        } finally {
+          setBusy(false);
+        }
+        return;
+      }
 
       if (interactivePrompt.kind === "login") {
         if (interactivePrompt.step === "nick") {
@@ -301,7 +604,15 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
           setBusy(true);
           try {
             const res = await login(nick, val);
-            if (res.ok && res.user) {
+            if (res.ok && res.mfaRequired) {
+              append(formatSystemInfo(tWidget("mfaChallenge")));
+              setInteractivePrompt({
+                kind: "mfa_login",
+                step: "code",
+                label: tWidget("promptMfaCode"),
+                masked: false,
+              });
+            } else if (res.ok && res.user) {
               append(formatSystemOk(tWidget("loggedIn", { nick: res.user.nick })));
               void refreshKnownNicks();
             } else {
@@ -319,7 +630,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
         return;
       }
 
-      // Interactive TTY register wizard: handle -> password -> confirm -> bio (optional).
+      // Interactive TTY register wizard.
       if (interactivePrompt.step === "nick") {
         const clean = val.replace(/^@/, "").toLowerCase();
         if (!clean) {
@@ -380,9 +691,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
           const res = await register(nick, password, bio);
           if (res.ok && res.user) {
             const url = res.profile?.subdomain_url ?? `${res.user.nick}.${env.baseDomain}`;
-            append(
-              formatSystemOk(tWidget("registered", { nick: res.user.nick, url })),
-            );
+            append(formatSystemOk(tWidget("registered", { nick: res.user.nick, url })));
             void refreshKnownNicks();
           } else {
             append(
@@ -397,50 +706,106 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
         }
       }
     },
-    [interactivePrompt, append, tWidget, login, register, translateError, refreshKnownNicks],
+    [
+      interactivePrompt,
+      append,
+      tWidget,
+      login,
+      verifyMfa,
+      register,
+      translateError,
+      refreshKnownNicks,
+    ],
   );
 
-  const executeCommand = useCallback(
-    async (raw: string) => {
-      const parsed = parseCommand(raw);
-      if (parsed.type === "empty") return;
-
-      const echoed = redactHistoryCommand(raw);
-      if (parsed.type !== "clear") {
-        append(formatPromptEcho(user?.nick ?? null, echoed));
+  const runPasskeyLogin = useCallback(async () => {
+    append(formatSystemInfo(tWidget("passkeyStart")));
+    setBusy(true);
+    try {
+      const res = await loginWithPasskey();
+      if (res.ok && res.mfaRequired) {
+        append(formatSystemInfo(tWidget("mfaChallenge")));
+        setInteractivePrompt({
+          kind: "mfa_login",
+          step: "code",
+          label: tWidget("promptMfaCode"),
+          masked: false,
+        });
+      } else if (res.ok && res.user) {
+        append(formatSystemOk(tWidget("loggedIn", { nick: res.user.nick })));
+        void refreshKnownNicks();
+      } else {
+        append(
+          formatSystemErr(
+            res.errorCode ?? "error",
+            translateError(res.errorCode ?? "error", res.errorMessage ?? ""),
+          ),
+        );
       }
+    } finally {
+      setBusy(false);
+    }
+  }, [append, tWidget, loginWithPasskey, refreshKnownNicks, translateError]);
+
+  const executeSingleCommand = useCallback(
+    async (rawSegment: string) => {
+      const { command, pipeGrep } = splitPipeGrep(rawSegment);
+      const parsed = parseCommand(command);
+      if (parsed.type === "empty") return;
 
       if (parsed.type === "clear") {
         setLines([]);
         return;
       }
-
       if (parsed.type === "help") {
-        append(...formatHelpManAnsi(helpTexts));
+        appendFiltered(formatHelpManAnsi(helpTexts), pipeGrep);
         return;
       }
-
+      if (parsed.type === "man") {
+        if (!parsed.command) {
+          appendFiltered(formatHelpManAnsi(helpTexts), pipeGrep);
+        } else {
+          appendFiltered(formatManPageAnsi(parsed.command, manPageTexts), pipeGrep);
+        }
+        return;
+      }
       if (parsed.type === "error") {
         append(formatSystemErr("usage", parsed.message));
         return;
       }
-
       if (parsed.type === "unknown") {
         append(formatSystemErr("cmd", tWidget("unknownCommand", { cmd: parsed.raw })));
         return;
       }
-
+      if (parsed.type === "theme") {
+        if (!parsed.name) {
+          append(formatSystemInfo(tWidget("themeCurrent", { theme })));
+          return;
+        }
+        if (!isTerminalTheme(parsed.name)) {
+          append(formatSystemErr("usage", tWidget("themeCurrent", { theme })));
+          return;
+        }
+        setTheme(parsed.name);
+        saveTheme(parsed.name);
+        append(formatSystemOk(tWidget("themeChanged", { theme: parsed.name })));
+        return;
+      }
       if (parsed.type === "lang") {
         if (parsed.locale === "en" || parsed.locale === "ru") {
           await switchLocale(parsed.locale);
           append(formatSystemOk(tWidget("localeChanged", { locale: parsed.locale })));
         } else {
-          append(formatSystemErr("usage", "Usage: lang <en|ru>"));
+          append(formatSystemErr("usage", tWidget("usageLang")));
         }
         return;
       }
 
       if (parsed.type === "login") {
+        if (parsed.passkey) {
+          await runPasskeyLogin();
+          return;
+        }
         if (!parsed.nick) {
           append(formatSystemInfo(tWidget("ttyLoginStart")));
           setInteractivePrompt({
@@ -466,7 +831,15 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
         setBusy(true);
         try {
           const res = await login(parsed.nick, parsed.password);
-          if (res.ok && res.user) {
+          if (res.ok && res.mfaRequired) {
+            append(formatSystemInfo(tWidget("mfaChallenge")));
+            setInteractivePrompt({
+              kind: "mfa_login",
+              step: "code",
+              label: tWidget("promptMfaCode"),
+              masked: false,
+            });
+          } else if (res.ok && res.user) {
             append(formatSystemOk(tWidget("loggedIn", { nick: res.user.nick })));
             void refreshKnownNicks();
           } else {
@@ -555,7 +928,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
             ),
           );
           for (const item of [...snap.items].reverse()) {
-            append(...formatPostAnsi(item), "");
+            append(...formatPostAnsi(item, { texts: postTexts }), "");
           }
           setLiveActive(true);
         } catch (err) {
@@ -583,9 +956,10 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
           if (unread.length === 0) {
             append(formatSystemInfo(tWidget("noUnreadEvents")));
           } else {
-            for (const ev of unread) {
-              append(`\x1b[33m${ev.rawLine}\x1b[0m`);
-            }
+            appendFiltered(
+              unread.map((ev) => `\x1b[33m${ev.rawLine}\x1b[0m`),
+              pipeGrep,
+            );
             append(formatSystemInfo(tWidget("ackHint")));
           }
         } finally {
@@ -612,21 +986,253 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
         return;
       }
 
+      if (parsed.type === "mfa") {
+        if (!isAuthenticated) {
+          append(formatSystemErr("not_authenticated", translateError("not_authenticated", "")));
+          return;
+        }
+        if (parsed.action === "status") {
+          setBusy(true);
+          try {
+            const st = await bffTotpStatus();
+            if (!st.ok) {
+              append(
+                formatSystemErr(
+                  st.errorCode ?? "error",
+                  translateError(st.errorCode ?? "error", st.errorMessage ?? ""),
+                ),
+              );
+            } else {
+              append(
+                st.enabled
+                  ? formatSystemOk(tWidget("mfaStatusOn"))
+                  : formatSystemInfo(tWidget("mfaStatusOff")),
+              );
+            }
+          } finally {
+            setBusy(false);
+          }
+          return;
+        }
+        if (parsed.action === "enable") {
+          setBusy(true);
+          try {
+            const res = await bffTotpEnroll();
+            if (!res.ok || !res.otpauthUri) {
+              append(
+                formatSystemErr(
+                  res.errorCode ?? "error",
+                  translateError(res.errorCode ?? "error", res.errorMessage ?? ""),
+                ),
+              );
+              return;
+            }
+            append(formatSystemInfo(tWidget("mfaEnrollIntro")), "");
+            append(...renderQrAnsi(res.otpauthUri), "");
+            append(
+              `  \x1b[90m${tWidget("mfaSecretLabel")}:\x1b[0m \x1b[92m\x1b[1m${res.secret}\x1b[0m`,
+              "",
+            );
+            setInteractivePrompt({
+              kind: "mfa_enable",
+              step: "code",
+              label: tWidget("promptMfaConfirm"),
+              masked: false,
+            });
+          } finally {
+            setBusy(false);
+          }
+          return;
+        }
+        if (parsed.action === "disable") {
+          setInteractivePrompt({
+            kind: "mfa_disable",
+            step: "proof",
+            label: tWidget("promptMfaProof"),
+            masked: true,
+          });
+          return;
+        }
+        if (parsed.action === "codes") {
+          setInteractivePrompt({
+            kind: "mfa_codes",
+            step: "proof",
+            label: tWidget("promptMfaProof"),
+            masked: true,
+          });
+          return;
+        }
+      }
+
+      if (parsed.type === "passkey") {
+        if (parsed.action === "login") {
+          await runPasskeyLogin();
+          return;
+        }
+        if (!isAuthenticated) {
+          append(formatSystemErr("not_authenticated", translateError("not_authenticated", "")));
+          return;
+        }
+        setBusy(true);
+        try {
+          if (parsed.action === "add") {
+            append(formatSystemInfo(tWidget("passkeyStart")));
+            const res = await bffRegisterPasskey(parsed.arg);
+            if (res.ok) {
+              append(
+                formatSystemOk(
+                  tWidget("passkeyAdded", { name: res.name ?? "Passkey", id: res.id ?? "" }),
+                ),
+              );
+            } else {
+              append(
+                formatSystemErr(
+                  res.errorCode ?? "error",
+                  translateError(res.errorCode ?? "error", res.errorMessage ?? ""),
+                ),
+              );
+            }
+          } else if (parsed.action === "list") {
+            const page = await triggerListPasskeys().unwrap();
+            if (page.results.length === 0) {
+              append(formatSystemInfo(tWidget("passkeysEmpty")));
+            } else {
+              appendFiltered(formatPasskeysAnsi(page.results, passkeysTexts), pipeGrep);
+            }
+          } else if (parsed.action === "rm") {
+            if (!parsed.arg) {
+              append(formatSystemErr("usage", tWidget("usagePasskeyRm")));
+              return;
+            }
+            await deletePasskey(parsed.arg).unwrap();
+            append(formatSystemOk(tWidget("passkeyRemoved", { id: parsed.arg })));
+          }
+        } catch (err) {
+          const { code, message } = extractApiError(err);
+          append(formatSystemErr(code, translateError(code, message)));
+        } finally {
+          setBusy(false);
+        }
+        return;
+      }
+
+      if (parsed.type === "sessions") {
+        if (!isAuthenticated) {
+          append(formatSystemErr("not_authenticated", translateError("not_authenticated", "")));
+          return;
+        }
+        setBusy(true);
+        try {
+          if (parsed.action === "list") {
+            const page = await triggerListSessions().unwrap();
+            if (page.results.length === 0) {
+              append(formatSystemInfo(tWidget("sessionsEmpty")));
+            } else {
+              appendFiltered(formatSessionsAnsi(page.results, sessionsTexts), pipeGrep);
+            }
+          } else if (parsed.action === "revoke" && parsed.id) {
+            await revokeSession(parsed.id).unwrap();
+            append(formatSystemOk(tWidget("sessionRevoked", { id: parsed.id })));
+          }
+        } catch (err) {
+          const { code, message } = extractApiError(err);
+          append(formatSystemErr(code, translateError(code, message)));
+        } finally {
+          setBusy(false);
+        }
+        return;
+      }
+
       setBusy(true);
       try {
         switch (parsed.type) {
           case "feed": {
+            if (parsed.following && !isAuthenticated) {
+              append(
+                formatSystemErr("not_authenticated", translateError("not_authenticated", "")),
+              );
+              break;
+            }
             const page = await triggerFeed({
               tag: parsed.tag,
               author: parsed.author,
+              following: parsed.following,
               limit: parsed.limit,
             }).unwrap();
+            feedCursorRef.current = {
+              tag: parsed.tag,
+              author: parsed.author,
+              following: parsed.following,
+              limit: parsed.limit,
+              nextBeforeSeqId: page.next_before_seq_id,
+            };
             if (page.items.length === 0) {
               append(formatSystemInfo(tWidget("emptyFeed")));
             } else {
-              for (const item of page.items) {
-                append(...formatPostAnsi(item), "");
+              const out: string[] = [];
+              for (const item of page.items) out.push(...formatPostAnsi(item, { texts: postTexts }), "");
+              appendFiltered(out, pipeGrep);
+              if (page.next_before_seq_id) {
+                append(formatSystemInfo(tWidget("moreHint")));
               }
+            }
+            break;
+          }
+          case "more": {
+            const cursor = feedCursorRef.current;
+            if (!cursor || !cursor.nextBeforeSeqId) {
+              append(formatSystemInfo(tWidget("noMorePosts")));
+              break;
+            }
+            const page = await triggerFeed({
+              tag: cursor.tag,
+              author: cursor.author,
+              following: cursor.following,
+              limit: cursor.limit,
+              beforeSeqId: cursor.nextBeforeSeqId,
+            }).unwrap();
+            feedCursorRef.current = { ...cursor, nextBeforeSeqId: page.next_before_seq_id };
+            if (page.items.length === 0) {
+              append(formatSystemInfo(tWidget("noMorePosts")));
+            } else {
+              const out: string[] = [];
+              for (const item of page.items) out.push(...formatPostAnsi(item, { texts: postTexts }), "");
+              appendFiltered(out, pipeGrep);
+              if (page.next_before_seq_id) {
+                append(formatSystemInfo(tWidget("moreHint")));
+              }
+            }
+            break;
+          }
+          case "grep": {
+            const page = await triggerFeed({ q: parsed.query, limit: parsed.limit }).unwrap();
+            if (page.items.length === 0) {
+              append(formatSystemInfo(tWidget("grepEmpty", { query: parsed.query })));
+            } else {
+              const out: string[] = [];
+              for (const item of page.items) out.push(...formatPostAnsi(item, { texts: postTexts }), "");
+              appendFiltered(out, pipeGrep);
+            }
+            break;
+          }
+          case "tags": {
+            const stats = await triggerTrendingTags({ hours: parsed.hours, limit: 15 }).unwrap();
+            if (stats.length === 0) {
+              append(formatSystemInfo(tWidget("tagsEmpty")));
+            } else {
+              appendFiltered(formatTagsAnsi(stats, tWidget("tagsHeader")), pipeGrep);
+            }
+            break;
+          }
+          case "who": {
+            const res = await triggerWhoOnline().unwrap();
+            if (res.online.length === 0) {
+              append(formatSystemInfo(tWidget("whoEmpty")));
+            } else {
+              appendFiltered(
+                formatWhoAnsi(res.online, tWidget("whoHeader", { count: res.count }), whoTexts),
+                pipeGrep,
+              );
             }
             break;
           }
@@ -639,7 +1245,64 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
             }
             const created = await createPost({ body: parsed.body }).unwrap();
             append(formatSystemOk(tWidget("postPublished", { id: created.seq_id })));
-            append(...formatPostAnsi(created));
+            append(...formatPostAnsi(created, { texts: postTexts }));
+            break;
+          }
+          case "edit": {
+            if (!isAuthenticated) {
+              append(
+                formatSystemErr("not_authenticated", translateError("not_authenticated", "")),
+              );
+              break;
+            }
+            const updated = await editPost({ seqId: parsed.postId, body: parsed.body }).unwrap();
+            append(
+              formatSystemOk(
+                tWidget("postEdited", { id: updated.seq_id, version: updated.version }),
+              ),
+            );
+            append(...formatPostAnsi(updated, { texts: postTexts }));
+            break;
+          }
+          case "rm": {
+            if (!isAuthenticated) {
+              append(
+                formatSystemErr("not_authenticated", translateError("not_authenticated", "")),
+              );
+              break;
+            }
+            await deletePost(parsed.postId).unwrap();
+            append(formatSystemOk(tWidget("postDeleted", { id: parsed.postId })));
+            break;
+          }
+          case "like": {
+            if (!isAuthenticated) {
+              append(
+                formatSystemErr("not_authenticated", translateError("not_authenticated", "")),
+              );
+              break;
+            }
+            const res = await likePost(parsed.postId).unwrap();
+            append(
+              formatSystemOk(
+                tWidget("postLiked", { id: res.post_seq_id, count: res.likes_count }),
+              ),
+            );
+            break;
+          }
+          case "unlike": {
+            if (!isAuthenticated) {
+              append(
+                formatSystemErr("not_authenticated", translateError("not_authenticated", "")),
+              );
+              break;
+            }
+            const res = await unlikePost(parsed.postId).unwrap();
+            append(
+              formatSystemOk(
+                tWidget("postUnliked", { id: res.post_seq_id, count: res.likes_count }),
+              ),
+            );
             break;
           }
           case "reply": {
@@ -658,7 +1321,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
                 tWidget("replyPublished", { id: created.seq_id, parentId: parsed.postId }),
               ),
             );
-            append(...formatPostAnsi(created));
+            append(...formatPostAnsi(created, { texts: postTexts }));
             break;
           }
           case "thread": {
@@ -666,17 +1329,20 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
               triggerPost(parsed.postId).unwrap(),
               triggerPostReplies(parsed.postId).unwrap(),
             ]);
-            append(...formatThreadAnsi(root, replies, tWidget("noRepliesYet")), "");
+            appendFiltered(
+              formatThreadAnsi(root, replies, tWidget("noRepliesYet"), postTexts),
+              pipeGrep,
+            );
             break;
           }
           case "whois": {
             const target = parsed.nick ?? user?.nick ?? initialSubdomain;
             if (!target) {
-              append(formatSystemErr("usage", "Usage: whois <nick>"));
+              append(formatSystemErr("usage", tWidget("usageWhois")));
               break;
             }
             const profile = await triggerWhois(target).unwrap();
-            append(...formatWhoisAnsi(profile));
+            appendFiltered(formatWhoisAnsi(profile, whoisTexts), pipeGrep);
             break;
           }
           case "bio": {
@@ -732,11 +1398,20 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
       user?.nick,
       isAuthenticated,
       initialSubdomain,
+      theme,
       append,
+      appendFiltered,
       tWidget,
       helpTexts,
+      manPageTexts,
+      postTexts,
+      whoisTexts,
+      whoTexts,
+      sessionsTexts,
+      passkeysTexts,
       switchLocale,
       login,
+      runPasskeyLogin,
       register,
       logout,
       refreshKnownNicks,
@@ -744,14 +1419,42 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
       triggerFeed,
       triggerPost,
       triggerPostReplies,
+      triggerTrendingTags,
+      triggerWhoOnline,
+      triggerListPasskeys,
+      deletePasskey,
+      triggerListSessions,
+      revokeSession,
       epoll,
       createPost,
+      editPost,
+      deletePost,
+      likePost,
+      unlikePost,
       replyToPost,
       triggerWhois,
       updateBio,
       followUser,
       unfollowUser,
     ],
+  );
+
+  const executeCommand = useCallback(
+    async (raw: string) => {
+      const trimmed = raw.trim();
+      if (!trimmed) return;
+      const chain = splitChainedCommands(trimmed);
+      if (chain.length === 0) return;
+      if (chain.length === 1 && parseCommand(splitPipeGrep(chain[0]!).command).type === "clear") {
+        setLines([]);
+        return;
+      }
+      append(formatPromptEcho(user?.nick ?? null, redactHistoryCommand(trimmed)));
+      for (const segment of chain) {
+        await executeSingleCommand(segment);
+      }
+    },
+    [append, user?.nick, executeSingleCommand],
   );
 
   const handleCancelSignal = useCallback(() => {
@@ -778,7 +1481,10 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
   }
 
   return (
-    <main className="flex h-dvh w-full flex-col overflow-hidden bg-[#0d1117] text-zinc-100">
+    <main
+      data-theme={theme}
+      className="flex h-dvh w-full flex-col overflow-hidden bg-[var(--tty-bg)] text-[var(--tty-fg)]"
+    >
       <TerminalShell
         lines={lines}
         nick={user?.nick ?? null}

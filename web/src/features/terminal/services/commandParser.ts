@@ -1,19 +1,32 @@
 export const COMMAND_NAMES = [
   "help",
+  "man",
   "register",
   "login",
   "logout",
   "post",
   "feed",
+  "more",
+  "grep",
   "reply",
   "thread",
+  "edit",
+  "rm",
+  "like",
+  "unlike",
+  "tags",
   "follow",
   "unfollow",
   "whois",
+  "who",
   "bio",
   "live",
   "events",
   "ack",
+  "mfa",
+  "passkey",
+  "sessions",
+  "theme",
   "lang",
   "clear",
 ] as const;
@@ -23,24 +36,124 @@ export type CommandName = (typeof COMMAND_NAMES)[number];
 export type ParsedCommand =
   | { type: "empty" }
   | { type: "help" }
+  | { type: "man"; command?: string }
   | { type: "clear" }
   | { type: "logout" }
   | { type: "live" }
+  | { type: "more" }
   | { type: "ack" }
+  | { type: "who" }
   | { type: "register"; nick?: string; password?: string; bio?: string }
-  | { type: "login"; nick?: string; password?: string }
+  | { type: "login"; nick?: string; password?: string; passkey?: boolean }
   | { type: "post"; body: string }
-  | { type: "feed"; tag?: string; author?: string; limit: number }
+  | { type: "edit"; postId: number; body: string }
+  | { type: "rm"; postId: number }
+  | { type: "like"; postId: number }
+  | { type: "unlike"; postId: number }
+  | { type: "feed"; tag?: string; author?: string; following: boolean; limit: number }
+  | { type: "grep"; query: string; limit: number }
   | { type: "reply"; postId: number; body: string }
   | { type: "thread"; postId: number }
+  | { type: "tags"; hours: number }
   | { type: "follow"; nick: string }
   | { type: "unfollow"; nick: string }
   | { type: "whois"; nick?: string }
   | { type: "bio"; bio: string }
   | { type: "events"; watch: boolean }
+  | { type: "mfa"; action: "status" | "enable" | "disable" | "codes" }
+  | { type: "passkey"; action: "list" | "add" | "rm" | "login"; arg?: string }
+  | { type: "sessions"; action: "list" | "revoke"; id?: string }
+  | { type: "theme"; name?: string }
   | { type: "lang"; locale?: string }
   | { type: "error"; message: string }
   | { type: "unknown"; raw: string };
+
+export interface CommandPipeline {
+  command: string;
+  pipeGrep: string | null;
+}
+
+/** Splits `cmd1 && cmd2` while ignoring `&&` inside quotes. */
+export function splitChainedCommands(input: string): string[] {
+  const parts: string[] = [];
+  let current = "";
+  let quote: '"' | "'" | null = null;
+  let escaping = false;
+
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i]!;
+    if (escaping) {
+      current += ch;
+      escaping = false;
+      continue;
+    }
+    if (ch === "\\" && quote !== "'") {
+      current += ch;
+      escaping = true;
+      continue;
+    }
+    if (quote) {
+      if (ch === quote) quote = null;
+      current += ch;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      current += ch;
+      continue;
+    }
+    if (ch === "&" && input[i + 1] === "&") {
+      if (current.trim()) parts.push(current.trim());
+      current = "";
+      i++;
+      continue;
+    }
+    current += ch;
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
+/** Splits an optional trailing `| grep <pattern>` pipe filter outside quotes. */
+export function splitPipeGrep(input: string): CommandPipeline {
+  let quote: '"' | "'" | null = null;
+  let escaping = false;
+  let pipeIndex = -1;
+
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i]!;
+    if (escaping) {
+      escaping = false;
+      continue;
+    }
+    if (ch === "\\" && quote !== "'") {
+      escaping = true;
+      continue;
+    }
+    if (quote) {
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "|") {
+      pipeIndex = i;
+      break;
+    }
+  }
+
+  if (pipeIndex === -1) return { command: input.trim(), pipeGrep: null };
+
+  const left = input.slice(0, pipeIndex).trim();
+  const right = input.slice(pipeIndex + 1).trim();
+  const rightTokens = tokenizeCommand(right);
+  if (rightTokens[0]?.toLowerCase() === "grep" && rightTokens.length >= 2) {
+    return { command: left, pipeGrep: rightTokens.slice(1).join(" ") };
+  }
+  return { command: left, pipeGrep: right || null };
+}
 
 export function tokenizeCommand(input: string): string[] {
   const tokens: string[] = [];
@@ -86,6 +199,12 @@ export function tokenizeCommand(input: string): string[] {
   return tokens;
 }
 
+function parseSeqId(raw: string | undefined): number | null {
+  const cleaned = (raw ?? "").replace(/^#/, "");
+  const n = Number.parseInt(cleaned, 10);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
 export function parseCommand(raw: string): ParsedCommand {
   const trimmed = raw.trim();
   if (!trimmed) return { type: "empty" };
@@ -98,9 +217,10 @@ export function parseCommand(raw: string): ParsedCommand {
 
   switch (cmd) {
     case "help":
-    case "man":
     case "?":
       return { type: "help" };
+    case "man":
+      return { type: "man", command: args[0]?.toLowerCase() };
     case "clear":
     case "cls":
       return { type: "clear" };
@@ -109,8 +229,13 @@ export function parseCommand(raw: string): ParsedCommand {
       return { type: "logout" };
     case "live":
       return { type: "live" };
+    case "more":
+      return { type: "more" };
     case "ack":
       return { type: "ack" };
+    case "who":
+    case "finger":
+      return { type: "who" };
     case "register":
       return {
         type: "register",
@@ -118,42 +243,70 @@ export function parseCommand(raw: string): ParsedCommand {
         password: args[1],
         bio: args.slice(2).join(" ") || undefined,
       };
-    case "login":
+    case "login": {
+      if (args.includes("--passkey") || args.includes("-p")) {
+        return { type: "login", passkey: true };
+      }
       return {
         type: "login",
         nick: args[0],
         password: args[1],
       };
+    }
     case "post": {
       const body = args.join(" ").trim();
       if (!body) return { type: "error", message: 'Usage: post "<text>"' };
       return { type: "post", body };
     }
-    case "reply": {
-      const rawId = (args[0] ?? "").replace(/^#/, "");
-      const postId = Number.parseInt(rawId, 10);
+    case "edit": {
+      const postId = parseSeqId(args[0]);
       const body = args.slice(1).join(" ").trim();
-      if (!Number.isFinite(postId) || postId <= 0 || !body) {
+      if (!postId || !body) return { type: "error", message: 'Usage: edit <post_id> "<text>"' };
+      return { type: "edit", postId, body };
+    }
+    case "rm":
+    case "del":
+    case "delete": {
+      const postId = parseSeqId(args[0]);
+      if (!postId) return { type: "error", message: "Usage: rm <post_id>" };
+      return { type: "rm", postId };
+    }
+    case "like":
+    case "+1": {
+      const postId = parseSeqId(args[0]);
+      if (!postId) return { type: "error", message: "Usage: like <post_id>" };
+      return { type: "like", postId };
+    }
+    case "unlike": {
+      const postId = parseSeqId(args[0]);
+      if (!postId) return { type: "error", message: "Usage: unlike <post_id>" };
+      return { type: "unlike", postId };
+    }
+    case "reply": {
+      const postId = parseSeqId(args[0]);
+      const body = args.slice(1).join(" ").trim();
+      if (!postId || !body) {
         return { type: "error", message: 'Usage: reply <post_id> "<text>"' };
       }
       return { type: "reply", postId, body };
     }
     case "thread":
-    case "show": {
-      const rawId = (args[0] ?? "").replace(/^#/, "");
-      const postId = Number.parseInt(rawId, 10);
-      if (!Number.isFinite(postId) || postId <= 0) {
-        return { type: "error", message: "Usage: thread <post_id>" };
-      }
+    case "show":
+    case "cat": {
+      const postId = parseSeqId(args[0]);
+      if (!postId) return { type: "error", message: "Usage: thread <post_id>" };
       return { type: "thread", postId };
     }
     case "feed": {
       let tag: string | undefined;
       let author: string | undefined;
+      let following = false;
       let limit = 20;
       for (let i = 0; i < args.length; i++) {
         const a = args[i]!;
-        if ((a === "--tag" || a === "-t") && args[i + 1]) {
+        if (a === "--following" || a === "-f") {
+          following = true;
+        } else if ((a === "--tag" || a === "-t") && args[i + 1]) {
           tag = args[i + 1]!.replace(/^#/, "");
           i++;
         } else if (a.startsWith("--tag=")) {
@@ -174,7 +327,22 @@ export function parseCommand(raw: string): ParsedCommand {
           author = a.slice(1);
         }
       }
-      return { type: "feed", tag, author, limit };
+      return { type: "feed", tag, author, following, limit };
+    }
+    case "grep":
+    case "search": {
+      const query = args.join(" ").trim();
+      if (!query) return { type: "error", message: "Usage: grep <query>" };
+      return { type: "grep", query, limit: 25 };
+    }
+    case "tags": {
+      let hours = 24;
+      if (args[0] === "--all") hours = 0;
+      else if (args[0] === "--hours" && args[1]) {
+        const n = Number.parseInt(args[1], 10);
+        if (Number.isFinite(n) && n >= 0) hours = n;
+      }
+      return { type: "tags", hours };
     }
     case "follow": {
       const nick = (args[0] ?? "").replace(/^@/, "").trim();
@@ -198,6 +366,31 @@ export function parseCommand(raw: string): ParsedCommand {
       const watch = args.includes("--watch") || args.includes("-w");
       return { type: "events", watch };
     }
+    case "mfa": {
+      const sub = (args[0] ?? "status").toLowerCase();
+      if (sub === "status" || sub === "enable" || sub === "disable" || sub === "codes") {
+        return { type: "mfa", action: sub };
+      }
+      return { type: "error", message: "Usage: mfa [status|enable|disable|codes]" };
+    }
+    case "passkey":
+    case "passkeys": {
+      const sub = (args[0] ?? "list").toLowerCase();
+      if (sub === "list" || sub === "add" || sub === "rm" || sub === "login") {
+        return { type: "passkey", action: sub, arg: args.slice(1).join(" ") || undefined };
+      }
+      return { type: "error", message: "Usage: passkey [list|add [name]|rm <id>|login]" };
+    }
+    case "sessions": {
+      const sub = (args[0] ?? "list").toLowerCase();
+      if (sub === "list") return { type: "sessions", action: "list" };
+      if (sub === "revoke" && args[1]) {
+        return { type: "sessions", action: "revoke", id: args[1] };
+      }
+      return { type: "error", message: "Usage: sessions [list|revoke <id>]" };
+    }
+    case "theme":
+      return { type: "theme", name: args[0]?.toLowerCase() };
     case "lang":
       return { type: "lang", locale: args[0]?.toLowerCase() };
     default:
@@ -230,7 +423,6 @@ export function completeInput(input: string, knownNicks: string[]): CompletionRe
   const parts = trimmedStart.split(/\s+/);
   const trailingSpace = /\s$/.test(input);
 
-  // Completing the command name itself.
   if (parts.length === 1 && !trailingSpace) {
     const prefix = parts[0]!.toLowerCase();
     const matches = COMMAND_NAMES.filter((c) => c.startsWith(prefix));
@@ -242,33 +434,45 @@ export function completeInput(input: string, knownNicks: string[]): CompletionRe
 
   const cmd = parts[0]!.toLowerCase();
   const currentArg = trailingSpace ? "" : (parts[parts.length - 1] ?? "");
+  const head = trailingSpace ? trimmedStart.trimEnd() : parts.slice(0, -1).join(" ");
+
+  const completeFrom = (options: readonly string[], spaceAfter = false): CompletionResult => {
+    const matches = options.filter((o) => o.startsWith(currentArg.toLowerCase()));
+    if (matches.length === 1) {
+      return { completed: `${head} ${matches[0]}${spaceAfter ? " " : ""}`, candidates: matches };
+    }
+    return { completed: input, candidates: matches };
+  };
 
   if (cmd === "feed" && currentArg.startsWith("-")) {
-    const flags = ["--tag", "--limit", "--author"];
-    const matches = flags.filter((f) => f.startsWith(currentArg));
-    if (matches.length === 1) {
-      const head = parts.slice(0, -1).join(" ");
-      return { completed: `${head} ${matches[0]} `, candidates: matches };
-    }
-    return { completed: input, candidates: matches };
+    return completeFrom(["--following", "--tag", "--limit", "--author"], true);
   }
-
+  if (cmd === "login" && currentArg.startsWith("-")) {
+    return completeFrom(["--passkey"]);
+  }
   if (cmd === "events" && currentArg.startsWith("-")) {
-    const flags = ["--watch"];
-    const matches = flags.filter((f) => f.startsWith(currentArg));
-    if (matches.length === 1) {
-      const head = parts.slice(0, -1).join(" ");
-      return { completed: `${head} ${matches[0]}`, candidates: matches };
-    }
-    return { completed: input, candidates: matches };
+    return completeFrom(["--watch"]);
   }
-
+  if (cmd === "theme") {
+    return completeFrom(["obsidian", "gruvbox", "tokyo", "phosphor"]);
+  }
+  if (cmd === "mfa") {
+    return completeFrom(["status", "enable", "disable", "codes"]);
+  }
+  if (cmd === "passkey") {
+    return completeFrom(["list", "add", "rm", "login"]);
+  }
+  if (cmd === "sessions") {
+    return completeFrom(["list", "revoke"]);
+  }
+  if (cmd === "man") {
+    return completeFrom(COMMAND_NAMES);
+  }
   if (cmd === "whois" || cmd === "follow" || cmd === "unfollow") {
     const hasAt = currentArg.startsWith("@");
     const prefix = currentArg.replace(/^@/, "").toLowerCase();
     const matches = knownNicks.filter((n) => n.toLowerCase().startsWith(prefix));
     if (matches.length === 1) {
-      const head = trailingSpace ? trimmedStart.trimEnd() : parts.slice(0, -1).join(" ");
       const value = hasAt ? `@${matches[0]}` : matches[0]!;
       return { completed: `${head} ${value}`, candidates: matches };
     }
