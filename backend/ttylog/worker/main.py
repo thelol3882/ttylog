@@ -50,7 +50,7 @@ async def startup(ctx: dict[str, Any]) -> None:
     cache = RedisCache.from_url(redis_url) if redis_url else MemoryCache()
 
     ws_settings = WsGatewaySettings()
-    ws_backend = RedisBroadcast(redis_url, prefix=ws_settings.redis_prefix)
+    ws_backend = RedisBroadcast(url=redis_url, prefix=ws_settings.redis_prefix)
     await ws_backend.start()
     publisher = GatewayPublisher(ws_backend)
     set_default_publisher(publisher)
@@ -85,7 +85,7 @@ async def shutdown(ctx: dict[str, Any]) -> None:
         await enqueuer.aclose()
     ws_backend = ctx.get("ws_backend")
     if ws_backend is not None:
-        await ws_backend.stop()
+        await ws_backend.aclose()
     cache = ctx.get("cache")
     if cache is not None and hasattr(cache, "aclose"):
         await cache.aclose()
