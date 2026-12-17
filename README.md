@@ -7,7 +7,7 @@
 
 ttylog is a social terminal and console microblog (BBS). Every action happens through commands in a browser shell, every user gets a wildcard subdomain at `http://<nick>.<domain>`, and requesting any profile or feed with `curl` returns ANSI-colored text straight to your system terminal.
 
-It runs the full 5-container stack locally with one `docker compose up --build` command (`postgres`, `redis`, `backend`, `worker`, `frontend`) and is structured to deploy behind a reverse proxy or Cloudflare wildcard routing (`*.domain.dev`) with zero hardcoded hosts.
+This project was built to test my `luxen` deployment tool in a realistic multi-service setup — containerized with zero hardcoded hosts, health/readiness probes, WebSocket proxying, and Cloudflare wildcard subdomain routing (`*.domain.dev`). It runs the full 5-container stack locally with one `docker compose up --build` command (`postgres`, `redis`, `backend`, `worker`, `frontend`).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.svg">
