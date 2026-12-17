@@ -31,7 +31,7 @@
   "bioUpdated": "Bio updated: {bio}",
   "followed": "Now following @{nick} ({count} followers).",
   "unfollowed": "Unfollowed @{nick} ({count} followers).",
-  "unknownCommand": "Unknown command '{cmd}'. Type 'help' for available commands.",
+  "unknownCommand": "Unknown command `{cmd}`. Type `help` for available commands.",
   "localeChanged": "Locale switched to {locale}.",
   "motd": {
     "subtitle": "social terminal bbs",
@@ -60,5 +60,11 @@
     "cmdClear": "Clear terminal viewport",
     "cmdLang": "Switch interface locale (en / ru)",
     "cmdShortcuts": "Toggle epoll drawer · abort/exit · complete · history"
+  },
+  "mobile": {
+    "badge": "DESKTOP TERMINAL ONLY",
+    "title": "Open ttylog on a desktop",
+    "text": "The interactive BBS shell relies on a physical keyboard, Tab completion, and Ctrl shortcuts. Open it on a laptop or desktop browser.",
+    "curlHint": "Or read directly from any shell:"
   }
 }

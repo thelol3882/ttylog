@@ -41,7 +41,9 @@ import {
 } from "@/features/terminal";
 import { API_ERROR_CODES, extractApiError } from "@/shared/api/errorCodes";
 import { env } from "@/shared/config/env";
+import { useIsMobile } from "@/shared/hooks/useIsMobile";
 import { useSubscription } from "@/shared/ws";
+import { TerminalScreenMobile } from "./TerminalScreenMobile";
 
 interface TerminalScreenWidgetProps {
   initialSubdomain: string | null;
@@ -55,6 +57,7 @@ function makeLines(ansiList: string[]): TerminalLine[] {
 export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetProps) {
   const router = useRouter();
   const locale = useLocale();
+  const isMobile = useIsMobile();
   const tCommon = useTranslations("common");
   const tWidget = useTranslations("widget.terminal-screen");
 
@@ -748,6 +751,15 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
     }
     append("\x1b[90m^C\x1b[0m");
   }, [liveActive, interactivePrompt, append, tWidget]);
+
+  if (isMobile) {
+    return (
+      <TerminalScreenMobile
+        subdomain={initialSubdomain}
+        onSwitchLocale={(next) => void switchLocale(next)}
+      />
+    );
+  }
 
   return (
     <main className="flex h-dvh w-full flex-col overflow-hidden bg-[#0d1117] text-zinc-100">

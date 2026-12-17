@@ -227,7 +227,7 @@ export function TerminalShell({
         onClick={focusInput}
         className="tty-scroll min-h-0 flex-1 overflow-y-auto px-4 py-3 font-mono text-[13.5px] text-zinc-200"
       >
-        <div className="mx-auto max-w-5xl space-y-0.5">
+        <div className="w-full space-y-0.5">
           {lines.map((line) => (
             <AnsiLine
               key={line.id}
