@@ -1,0 +1,21 @@
+{
+  "srcDir": "src",
+  "locales": ["en", "ru"],
+  "defaultLocale": "en",
+  "filePatterns": ["**/*.{ts,tsx}"],
+  "ignore": ["**/*.d.ts", "**/node_modules/**", "**/.next/**", "src/shared/auth/routes/**"],
+  "hook": {
+    "name": "useTranslations",
+    "package": "next-intl"
+  },
+  "resolver": "typechecker",
+  "layout": {
+    "feature": "features/{namespace}/locales/{locale}.json",
+    "widget": "widgets/{widget}/locales/{locale}.json",
+    "widgetNamespacePrefix": "widget",
+    "global": "i18n/messages/{locale}.json",
+    "globalNamespace": "common",
+    "featuresDir": "features",
+    "widgetsDir": "widgets"
+  }
+}

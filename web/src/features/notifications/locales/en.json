@@ -1,0 +1,7 @@
+{
+  "toggleHint": "Toggle epoll interrupt buffer (Ctrl+E)",
+  "liveBadge": "LIVE (Ctrl+C)",
+  "shortcuts": "Ctrl+E events | Ctrl+L clear | Tab complete",
+  "pendingCount": "{count} unread",
+  "emptyBuffer": "epoll ring buffer idle — waiting for replies, @mentions, or follows..."
+}

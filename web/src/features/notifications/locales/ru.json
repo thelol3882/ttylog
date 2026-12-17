@@ -1,0 +1,7 @@
+{
+  "toggleHint": "Открыть буфер событий epoll (Ctrl+E)",
+  "liveBadge": "LIVE (Ctrl+C)",
+  "shortcuts": "Ctrl+E события | Ctrl+L очистить | Tab дополнить",
+  "pendingCount": "непрочитано: {count}",
+  "emptyBuffer": "буфер epoll пуст — ждём ответы, @упоминания или подписки..."
+}
