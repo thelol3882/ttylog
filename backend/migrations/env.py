@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 # Import every package's ORM models so Base.metadata is complete.
 import auth_service.models  # noqa: F401
 import notification_service.models  # noqa: F401
+import ttylog.core.outbox  # noqa: F401
 import ttylog.follows.models  # noqa: F401
 import ttylog.posts.models  # noqa: F401
 import ttylog.profiles.models  # noqa: F401

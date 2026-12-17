@@ -1,10 +1,9 @@
-"""FollowService: follow and unfollow handles."""
+"""FollowService: follow and unfollow handles with transactional outbox events."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
-from core.events import EventPublisher
 from core.permissions import Actor
 from ttylog.core.clock import Clock
 from ttylog.follows.domain import FollowResult
@@ -25,11 +24,9 @@ class FollowService:
         uow_factory: Callable[[], FollowsUoW],
         *,
         clock: Clock,
-        events: EventPublisher,
     ) -> None:
         self._uow_factory = uow_factory
         self._clock = clock
-        self._events = events
 
     async def follow(self, actor: Actor, *, target_nick: str) -> FollowResult:
         clean_nick = normalize_nick(target_nick)
@@ -44,9 +41,9 @@ class FollowService:
                 raise AlreadyFollowingError(f"Already following '@{target.nick}'.")
             await uow.follows.add(actor.id, target.user_id, now)
             count = await uow.follows.count_followers(target.user_id)
+            uow.publish(UserFollowed(follower_id=actor.id, followee_id=target.user_id))
             await uow.commit()
 
-        self._events.publish(UserFollowed(follower_id=actor.id, followee_id=target.user_id))
         return FollowResult(
             target_user_id=target.user_id,
             target_nick=target.nick,
@@ -66,9 +63,9 @@ class FollowService:
             if not removed:
                 raise NotFollowingError(f"Not following '@{target.nick}'.")
             count = await uow.follows.count_followers(target.user_id)
+            uow.publish(UserUnfollowed(follower_id=actor.id, followee_id=target.user_id))
             await uow.commit()
 
-        self._events.publish(UserUnfollowed(follower_id=actor.id, followee_id=target.user_id))
         return FollowResult(
             target_user_id=target.user_id,
             target_nick=target.nick,

@@ -23,7 +23,9 @@ class Post:
     tags: tuple[str, ...]
     mentions: tuple[str, ...]
     reply_to_seq_id: int | None
+    version: int
     created_at: datetime
+    updated_at: datetime
 
 
 @dataclass(frozen=True)
@@ -38,7 +40,25 @@ class PostView:
     reply_to_seq_id: int | None
     reply_to_nick: str | None
     reply_count: int
+    likes_count: int
+    liked_by_me: bool
+    version: int
+    edited: bool
     created_at: datetime
+    updated_at: datetime
+
+
+@dataclass(frozen=True)
+class LikeResult:
+    post_seq_id: int
+    liked: bool
+    likes_count: int
+
+
+@dataclass(frozen=True)
+class TagStat:
+    tag: str
+    posts_count: int
 
 
 def validate_post_body(raw: str) -> str:

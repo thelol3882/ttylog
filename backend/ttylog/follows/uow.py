@@ -1,16 +1,16 @@
-"""Unit of Work for follows."""
+"""Unit of Work for follows (with transactional outbox)."""
 
 from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.uow import SqlUnitOfWork
+from ttylog.core.outbox import OutboxUnitOfWork
 from ttylog.follows.repositories.follows import FollowRepository
 from ttylog.follows.repositories.sql import SqlFollowRepository
 from ttylog.profiles.public import ProfileLookup
 
 
-class FollowsUoW(SqlUnitOfWork):
+class FollowsUoW(OutboxUnitOfWork):
     follows: FollowRepository
     profiles: ProfileLookup
 

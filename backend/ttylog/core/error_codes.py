@@ -15,6 +15,10 @@ class TtylogErrorCode(StrEnum):
     POST_NOT_FOUND = "posts.not_found"
     POST_EMPTY = "posts.empty"
     POST_TOO_LONG = "posts.too_long"
+    POST_FORBIDDEN = "posts.forbidden"
+    POST_VERSION_CONFLICT = "posts.version_conflict"
+    ALREADY_LIKED = "posts.already_liked"
+    NOT_LIKED = "posts.not_liked"
 
     CANNOT_FOLLOW_SELF = "follows.cannot_follow_self"
     ALREADY_FOLLOWING = "follows.already_following"

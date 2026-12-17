@@ -56,6 +56,7 @@ async def app():
             base_scheme="https",
             public_web_port=443,
             email_domain="ttylog.local",
+            outbox_mode="inline",
         )
         application = create_app(
             core_settings=core_settings,

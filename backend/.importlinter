@@ -15,6 +15,18 @@ forbidden_modules =
     ttylog.follows
     ttylog.realtime
     ttylog.ansi
+    ttylog.worker
+
+[importlinter:contract:outbox-and-worker-without-web-framework]
+name = Outbox and worker know nothing about FastAPI or Starlette
+type = forbidden
+source_modules =
+    ttylog.core.outbox
+    ttylog.worker
+    ttylog.realtime.handlers
+forbidden_modules =
+    fastapi
+    starlette
 
 [importlinter:contract:domain-is-plain-python]
 name = Domain objects, errors, and events know nothing about FastAPI, Starlette, or SQLAlchemy

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -49,6 +51,7 @@ class TtylogSettings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     cors_origin_regex: str = r"^https?://([a-z0-9-]+\.)?localhost(:[0-9]+)?$"
     email_domain: str = "ttylog.local"
+    outbox_mode: Literal["worker", "inline"] = "worker"
     reserved_nicks: tuple[str, ...] = Field(default=DEFAULT_RESERVED_NICKS)
 
     def cors_origin_list(self) -> list[str]:

@@ -45,7 +45,7 @@ def _match_totp_step(secret: str, code: str, *, last_accepted_step: int | None, 
         step = current_step + offset
         if last_accepted_step is not None and step <= last_accepted_step:
             continue
-        if secrets.compare_digest(code, totp.at(now, offset)):
+        if secrets.compare_digest(code, totp.at(now, counter_offset=offset)):
             return step
     return None
 
