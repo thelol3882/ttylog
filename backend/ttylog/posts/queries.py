@@ -131,7 +131,12 @@ class PostQueries:
         if query:
             cleaned_q = query.strip()
             if cleaned_q:
-                stmt = stmt.where(PostModel.body.ilike(f"%{cleaned_q}%"))
+                escaped_q = (
+                    cleaned_q.replace("\\", "\\\\")
+                    .replace("%", "\\%")
+                    .replace("_", "\\_")
+                )
+                stmt = stmt.where(PostModel.body.ilike(f"%{escaped_q}%", escape="\\"))
 
         if before_seq_id is not None:
             stmt = stmt.where(PostModel.seq_id < before_seq_id)
