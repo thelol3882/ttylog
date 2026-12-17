@@ -39,6 +39,7 @@ services:
       CORE_REDIS_URL: redis://redis:6379/0
       WS_GATEWAY_REDIS_URL: redis://redis:6379/0
       WS_GATEWAY_BROADCAST: redis
+      TTYLOG_OUTBOX_MODE: ${TTYLOG_OUTBOX_MODE:-worker}
     ports:
       - "${PUBLIC_API_PORT:-8000}:8000"
     depends_on:
@@ -58,6 +59,29 @@ services:
       timeout: 3s
       start_period: 15s
       retries: 5
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    entrypoint: []
+    command: ["uv", "run", "--no-sync", "arq", "ttylog.worker.main.WorkerSettings"]
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ttylog}:${POSTGRES_PASSWORD:-ttylog_dev_password}@postgres:5432/${POSTGRES_DB:-ttylog}
+      CORE_REDIS_URL: redis://redis:6379/0
+      WS_GATEWAY_REDIS_URL: redis://redis:6379/0
+      WS_GATEWAY_BROADCAST: redis
+      TTYLOG_OUTBOX_MODE: ${TTYLOG_OUTBOX_MODE:-worker}
+    depends_on:
+      backend:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      disable: true
 
   frontend:
     build:
