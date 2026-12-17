@@ -32,11 +32,26 @@ function getIronSessionPassword(): string {
     throw new Error('IRON_SESSION_PASSWORD env var is required in production');
 }
 
+export function getSessionOptions(): SessionOptions {
+    return {
+        password: getIronSessionPassword(),
+        cookieName: authConfig.cookieName,
+        ttl: authConfig.sessionTtlSec,
+        cookieOptions: {
+            httpOnly: true,
+            secure: (process.env.BASE_SCHEME ?? process.env.NEXT_PUBLIC_BASE_SCHEME) === 'https',
+            sameSite: 'lax',
+            path: '/',
+            ...(process.env.COOKIE_DOMAIN ? {domain: process.env.COOKIE_DOMAIN} : {}),
+        },
+    };
+}
+
 export const sessionOptions: SessionOptions = {
-    password: getIronSessionPassword(),
+    get password() {
+        return getIronSessionPassword();
+    },
     cookieName: authConfig.cookieName,
-    // TTL = refresh token lifetime. iron-session renews the cookie on every
-    // save(), so visiting the app keeps you logged in.
     ttl: authConfig.sessionTtlSec,
     cookieOptions: {
         httpOnly: true,
@@ -53,7 +68,7 @@ export const sessionOptions: SessionOptions = {
  * proxy.example.ts).
  */
 export async function getSession() {
-    return getIronSession<SessionData>(await cookies(), sessionOptions);
+    return getIronSession<SessionData>(await cookies(), getSessionOptions());
 }
 
 /**

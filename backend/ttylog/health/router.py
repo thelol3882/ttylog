@@ -35,7 +35,7 @@ async def ready(request: Request) -> JSONResponse:
             ok = False
 
     cache = getattr(request.app.state, "cache", None)
-    redis_client = getattr(cache, "_client", None)
+    redis_client = getattr(cache, "client", None)
     if redis_client is not None:
         try:
             await redis_client.ping()
