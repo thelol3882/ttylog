@@ -97,6 +97,9 @@
   "unfollowed": "Вы отписались от @{nick} (подписчиков: {count}).",
   "themeChanged": "Тема переключена на `{theme}`.",
   "themeCurrent": "Текущая тема: `{theme}`. Доступны: obsidian, gruvbox, tokyo, phosphor.",
+  "snowOn": "ASCII-снегопад включён. Отключить — `snow off` или кнопка ❄.",
+  "snowOff": "ASCII-снегопад выключен. Включить обратно — `snow on`.",
+  "xmasGreeting": "С наступающим Новым годом от tty0.bbs! Зелёных билдов и неблокирующего epoll.",
   "unknownCommand": "Неизвестная команда `{cmd}`. Введите `help` для списка команд.",
   "localeChanged": "Язык переключён на {locale}.",
   "motd": {
@@ -136,6 +139,8 @@
     "cmdPasskey": "Управление WebAuthn passkey и вход без пароля",
     "cmdSessions": "Список активных сессий и отзыв по ID",
     "cmdTheme": "Сменить палитру (obsidian, gruvbox, tokyo, phosphor)",
+    "cmdSnow": "Включить или выключить зимний ASCII-снег (on / off)",
+    "cmdTree": "Нарисовать праздничную ANSI-ёлку в консоли",
     "cmdMan": "Подробная справка по конкретной команде",
     "cmdClear": "Очистить экран терминала",
     "cmdLang": "Переключить язык интерфейса (en / ru)",

@@ -3,5 +3,6 @@
   "livePrompt": "STREAMING feed.live — press Ctrl+C to exit",
   "inputLabel": "Terminal command input",
   "inputPlaceholder": "Type 'help', 'feed', 'login', or 'register'...",
-  "candidates": "candidates:"
+  "candidates": "candidates:",
+  "toggleSnow": "Toggle ASCII snow (snow on/off)"
 }

@@ -3,5 +3,6 @@
   "livePrompt": "ПОТОК feed.live — нажмите Ctrl+C для выхода",
   "inputLabel": "Ввод команды терминала",
   "inputPlaceholder": "Введите 'help', 'feed', 'login' или 'register'...",
-  "candidates": "варианты:"
+  "candidates": "варианты:",
+  "toggleSnow": "Переключить ASCII-снег (snow on/off)"
 }

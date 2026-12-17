@@ -97,6 +97,9 @@
   "unfollowed": "Unfollowed @{nick} ({count} followers).",
   "themeChanged": "Theme switched to `{theme}`.",
   "themeCurrent": "Current theme: `{theme}`. Available: obsidian, gruvbox, tokyo, phosphor.",
+  "snowOn": "ASCII snowfall enabled. Run `snow off` or click ❄ to disable.",
+  "snowOff": "ASCII snowfall disabled. Run `snow on` to bring it back.",
+  "xmasGreeting": "Happy Holidays from tty0.bbs! May your builds stay green and your epoll loops non-blocking.",
   "unknownCommand": "Unknown command `{cmd}`. Type `help` for available commands.",
   "localeChanged": "Locale switched to {locale}.",
   "motd": {
@@ -136,6 +139,8 @@
     "cmdPasskey": "Manage WebAuthn passkeys or sign in passwordless",
     "cmdSessions": "List active device sessions or revoke by ID",
     "cmdTheme": "Switch palette (obsidian, gruvbox, tokyo, phosphor)",
+    "cmdSnow": "Toggle winter ASCII snowfall overlay (on / off)",
+    "cmdTree": "Print festive ANSI holiday tree",
     "cmdMan": "Show detailed manual for a specific command",
     "cmdClear": "Clear terminal viewport",
     "cmdLang": "Switch interface locale (en / ru)",

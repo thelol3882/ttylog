@@ -66,6 +66,8 @@ export interface HelpTexts {
   cmdPasskey: string;
   cmdSessions: string;
   cmdTheme: string;
+  cmdSnow: string;
+  cmdTree: string;
   cmdMan: string;
   cmdClear: string;
   cmdLang: string;
@@ -136,6 +138,8 @@ export function formatHelpManAnsi(texts: HelpTexts): string[] {
     "",
     `${AMBER}${B}${texts.sectionShell}${R}`,
     row("theme [obsidian|gruvbox|tokyo|phosphor]", texts.cmdTheme),
+    row("snow [on|off]", texts.cmdSnow),
+    row("tree", texts.cmdTree),
     row("man <command>", texts.cmdMan),
     row("clear  (Ctrl+L)", texts.cmdClear),
     row("lang <en|ru>", texts.cmdLang),
@@ -354,4 +358,28 @@ export function formatRecoveryCodesAnsi(codes: string[], warning: string): strin
   }
   rows.push("", border);
   return rows;
+}
+
+export function formatXmasTreeAnsi(greeting: string): string[] {
+  const G = BGREEN;
+  const Y = `${B}${AMBER}`;
+  const C = `${B}${BCYAN}`;
+  const M = `${B}${MAGENTA}`;
+  const RD = `${B}${RED}`;
+  return [
+    "",
+    `               ${Y}★${R}`,
+    `              ${G}/${R}${G}\\${R}`,
+    `             ${G}/${RD}o${G}\\${R}`,
+    `            ${G}/${G}*${C}@${G}*${G}\\${R}`,
+    `           ${G}/${M}o${G}*${Y}*${G}*${RD}o${G}\\${R}`,
+    `          ${G}/${C}*${G}*${RD}o${G}*${M}@${G}*${C}*${G}\\${R}`,
+    `         ${G}/${Y}o${G}*${C}@${G}*${G}*${RD}o${G}*${Y}*${G}o${G}\\${R}`,
+    `        ${G}/${M}*${G}*${Y}o${G}*${C}*${G}*${M}o${G}*${RD}@${G}*${G}*${G}\\${R}`,
+    `              ${AMBER}|||${R}`,
+    `              ${AMBER}|||${R}`,
+    "",
+    `    ${C}❄${R}  ${WHITE}${B}${greeting}${R}  ${C}❄${R}`,
+    "",
+  ];
 }

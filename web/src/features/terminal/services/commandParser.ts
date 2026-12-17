@@ -27,6 +27,8 @@ export const COMMAND_NAMES = [
   "passkey",
   "sessions",
   "theme",
+  "snow",
+  "tree",
   "lang",
   "clear",
 ] as const;
@@ -64,6 +66,8 @@ export type ParsedCommand =
   | { type: "passkey"; action: "list" | "add" | "rm" | "login"; arg?: string }
   | { type: "sessions"; action: "list" | "revoke"; id?: string }
   | { type: "theme"; name?: string }
+  | { type: "snow"; mode?: "on" | "off" }
+  | { type: "tree" }
   | { type: "lang"; locale?: string }
   | { type: "error"; message: string }
   | { type: "unknown"; raw: string };
@@ -391,6 +395,16 @@ export function parseCommand(raw: string): ParsedCommand {
     }
     case "theme":
       return { type: "theme", name: args[0]?.toLowerCase() };
+    case "snow": {
+      const m = args[0]?.toLowerCase();
+      if (!m) return { type: "snow" };
+      if (m === "on" || m === "off") return { type: "snow", mode: m };
+      return { type: "error", message: "Usage: snow [on|off]" };
+    }
+    case "tree":
+    case "xmas":
+    case "newyear":
+      return { type: "tree" };
     case "lang":
       return { type: "lang", locale: args[0]?.toLowerCase() };
     default:
@@ -455,6 +469,9 @@ export function completeInput(input: string, knownNicks: string[]): CompletionRe
   }
   if (cmd === "theme") {
     return completeFrom(["obsidian", "gruvbox", "tokyo", "phosphor"]);
+  }
+  if (cmd === "snow") {
+    return completeFrom(["on", "off"]);
   }
   if (cmd === "mfa") {
     return completeFrom(["status", "enable", "disable", "codes"]);

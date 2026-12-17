@@ -1,3 +1,4 @@
+export { AsciiSnowOverlay } from "./components/AsciiSnowOverlay";
 export { TerminalShell } from "./components/TerminalShell";
 export {
   COMMAND_NAMES,
@@ -24,6 +25,7 @@ export {
   formatThreadAnsi,
   formatWhoAnsi,
   formatWhoisAnsi,
+  formatXmasTreeAnsi,
   stripAnsi,
   type HelpTexts,
   type ManPageTexts,
@@ -35,6 +37,7 @@ export {
   type WhoisFormatTexts,
 } from "./services/ansiFormatters";
 export { renderQrAnsi } from "./services/qrAnsi";
+export { loadSavedSnowEnabled, saveSnowEnabled } from "./services/snow";
 export {
   TERMINAL_THEMES,
   isTerminalTheme,

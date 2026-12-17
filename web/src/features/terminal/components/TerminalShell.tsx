@@ -8,6 +8,7 @@ import {
 } from "../services/commandParser";
 import type { InteractivePrompt, TerminalLine } from "../types";
 import { AnsiLine } from "./AnsiLine";
+import { AsciiSnowOverlay } from "./AsciiSnowOverlay";
 
 const HISTORY_STORAGE_KEY = "ttylog_cmd_history_v1";
 const MAX_HISTORY = 100;
@@ -21,11 +22,13 @@ interface TerminalShellProps {
   interactivePrompt: InteractivePrompt | null;
   knownNicks: string[];
   locale: string;
+  snowEnabled: boolean;
   onExecute: (raw: string) => void;
   onInteractiveSubmit: (value: string) => void;
   onCancelSignal: () => void;
   onClear: () => void;
   onToggleEpoll: () => void;
+  onToggleSnow: () => void;
   onTagClick: (tag: string) => void;
   onNickClick: (nick: string) => void;
   onPostClick: (seqId: number) => void;
@@ -41,11 +44,13 @@ export function TerminalShell({
   interactivePrompt,
   knownNicks,
   locale,
+  snowEnabled,
   onExecute,
   onInteractiveSubmit,
   onCancelSignal,
   onClear,
   onToggleEpoll,
+  onToggleSnow,
   onTagClick,
   onNickClick,
   onPostClick,
@@ -181,8 +186,9 @@ export function TerminalShell({
   const who = nick ?? "guest";
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[var(--tty-bg)]">
-      <header className="flex shrink-0 items-center justify-between border-b border-[var(--tty-border)] bg-[var(--tty-chrome)] px-3 py-1.5 text-xs select-none">
+    <div className="relative flex min-h-0 flex-1 flex-col bg-[var(--tty-bg)]">
+      <AsciiSnowOverlay enabled={snowEnabled} />
+      <header className="relative z-20 flex shrink-0 items-center justify-between border-b border-[var(--tty-border)] bg-[var(--tty-chrome)] px-3 py-1.5 text-xs select-none">
         <div className="flex items-center gap-2">
           <span className="flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-rose-500/70" />
@@ -220,6 +226,18 @@ export function TerminalShell({
             className="rounded px-1.5 py-0.5 text-[11px] hover:bg-zinc-800 hover:text-zinc-200"
           >
             feed
+          </button>
+          <button
+            type="button"
+            onClick={onToggleSnow}
+            title={t("toggleSnow")}
+            className={`rounded border px-1.5 py-0.5 text-[11px] transition-colors ${
+              snowEnabled
+                ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20"
+                : "border-zinc-800 text-zinc-500 hover:border-zinc-600 hover:text-zinc-200"
+            }`}
+          >
+            ❄
           </button>
           <button
             type="button"

@@ -60,11 +60,14 @@ import {
   formatThreadAnsi,
   formatWhoAnsi,
   formatWhoisAnsi,
+  formatXmasTreeAnsi,
   isTerminalTheme,
+  loadSavedSnowEnabled,
   loadSavedTheme,
   parseCommand,
   redactHistoryCommand,
   renderQrAnsi,
+  saveSnowEnabled,
   saveTheme,
   splitChainedCommands,
   splitPipeGrep,
@@ -157,6 +160,8 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
       cmdPasskey: tWidget("help.cmdPasskey"),
       cmdSessions: tWidget("help.cmdSessions"),
       cmdTheme: tWidget("help.cmdTheme"),
+      cmdSnow: tWidget("help.cmdSnow"),
+      cmdTree: tWidget("help.cmdTree"),
       cmdMan: tWidget("help.cmdMan"),
       cmdClear: tWidget("help.cmdClear"),
       cmdLang: tWidget("help.cmdLang"),
@@ -251,6 +256,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
   );
 
   const [theme, setTheme] = useState<TerminalTheme>(() => loadSavedTheme());
+  const [snowEnabled, setSnowEnabled] = useState<boolean>(() => loadSavedSnowEnabled());
   const [lines, setLines] = useState<TerminalLine[]>(() =>
     makeLines(
       formatMotdAnsi({
@@ -789,6 +795,17 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
         setTheme(parsed.name);
         saveTheme(parsed.name);
         append(formatSystemOk(tWidget("themeChanged", { theme: parsed.name })));
+        return;
+      }
+      if (parsed.type === "snow") {
+        const next = parsed.mode ? parsed.mode === "on" : !snowEnabled;
+        setSnowEnabled(next);
+        saveSnowEnabled(next);
+        append(formatSystemOk(next ? tWidget("snowOn") : tWidget("snowOff")));
+        return;
+      }
+      if (parsed.type === "tree") {
+        appendFiltered(formatXmasTreeAnsi(tWidget("xmasGreeting")), pipeGrep);
         return;
       }
       if (parsed.type === "lang") {
@@ -1399,6 +1416,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
       isAuthenticated,
       initialSubdomain,
       theme,
+      snowEnabled,
       append,
       appendFiltered,
       tWidget,
@@ -1494,11 +1512,19 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
         interactivePrompt={interactivePrompt}
         knownNicks={knownNicks}
         locale={locale}
+        snowEnabled={snowEnabled}
         onExecute={(raw) => void executeCommand(raw)}
         onInteractiveSubmit={(val) => void handleInteractiveSubmit(val)}
         onCancelSignal={handleCancelSignal}
         onClear={() => setLines([])}
         onToggleEpoll={epoll.toggleDrawer}
+        onToggleSnow={() => {
+          setSnowEnabled((prev) => {
+            const next = !prev;
+            saveSnowEnabled(next);
+            return next;
+          });
+        }}
         onTagClick={(tag) => void executeCommand(`feed --tag ${tag}`)}
         onNickClick={(nick) => void executeCommand(`whois ${nick}`)}
         onPostClick={(seqId) => void executeCommand(`thread ${seqId}`)}
