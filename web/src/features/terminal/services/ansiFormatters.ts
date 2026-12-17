@@ -16,6 +16,36 @@ const GRAY = "\x1b[90m";
 
 const BODY_TOKEN_RE = /(#[a-zA-Z0-9_-]{1,32}|@[a-zA-Z0-9-]{2,32})/g;
 
+export interface MotdTexts {
+  subtitle: string;
+  subdomainFocus: string;
+  nodeInfo: string;
+  startHint: string;
+}
+
+export interface HelpTexts {
+  title: string;
+  sectionIdentity: string;
+  sectionTransmissions: string;
+  sectionGraph: string;
+  sectionShell: string;
+  cmdRegister: string;
+  cmdLogin: string;
+  cmdLogout: string;
+  cmdWhois: string;
+  cmdBio: string;
+  cmdPost: string;
+  cmdFeed: string;
+  cmdReply: string;
+  cmdLive: string;
+  cmdFollow: string;
+  cmdEvents: string;
+  cmdAck: string;
+  cmdClear: string;
+  cmdLang: string;
+  cmdShortcuts: string;
+}
+
 export function highlightBodyAnsi(text: string): string {
   return text.replace(BODY_TOKEN_RE, (token) => {
     if (token.startsWith("#")) return `${CYAN}${token}${R}`;
@@ -26,48 +56,49 @@ export function highlightBodyAnsi(text: string): string {
 export function formatMotdAnsi(params: {
   subdomain: string | null;
   baseDomain: string;
+  texts: MotdTexts;
 }): string[] {
   const hostNote = params.subdomain
-    ? `${CYAN}subdomain focus:${R} ${BGREEN}@${params.subdomain}${R} ${D}(${params.subdomain}.${params.baseDomain || "localhost"})${R}`
-    : `${GRAY}node:${R} ${WHITE}tty0.bbs${R} ${D}· curl-ready ANSI · epoll ws-gateway${R}`;
+    ? `${CYAN}${params.texts.subdomainFocus}:${R} ${BGREEN}@${params.subdomain}${R} ${D}(${params.subdomain}.${params.baseDomain || "localhost"})${R}`
+    : `${GRAY}node:${R} ${WHITE}tty0.bbs${R} ${D}· ${params.texts.nodeInfo}${R}`;
 
   return [
-    `${BGREEN}${B}  ┌┬┐┌┬┐┬ ┬┬  ┌─┐┌─┐${R}  ${GRAY}v0.1.0 // social terminal bbs${R}`,
+    `${BGREEN}${B}  ┌┬┐┌┬┐┬ ┬┬  ┌─┐┌─┐${R}  ${GRAY}v0.1.0 // ${params.texts.subtitle}${R}`,
     `${BGREEN}${B}   │  │ └┬┘│  │ ││ ┬${R}  ${hostNote}`,
-    `${GREEN}   ┴  ┴  ┴ ┴─┘└─┘└─┘${R}  ${D}Type 'help' to start · 'register' or 'login' for TTY auth${R}`,
+    `${GREEN}   ┴  ┴  ┴ ┴─┘└─┘└─┘${R}  ${D}${params.texts.startHint}${R}`,
     `${GRAY}${"─".repeat(72)}${R}`,
   ];
 }
 
-export function formatHelpManAnsi(): string[] {
+export function formatHelpManAnsi(texts: HelpTexts): string[] {
   const row = (cmd: string, desc: string) =>
     `  ${BCYAN}${cmd.padEnd(32)}${R}${WHITE}${desc}${R}`;
 
   return [
-    `${B}${BGREEN}TTYLOG(1)${R}                   ${GRAY}BBS Terminal Reference${R}                   ${B}${BGREEN}TTYLOG(1)${R}`,
+    `${B}${BGREEN}TTYLOG(1)${R}                   ${GRAY}${texts.title}${R}                   ${B}${BGREEN}TTYLOG(1)${R}`,
     "",
-    `${AMBER}${B}IDENTITY (TTY interactive or one-liner)${R}`,
-    row("register [nick] [password]", "Provision handle (interactive wizard if omitted)"),
-    row("login [nick] [password]", "Open session (masked TTY password prompt)"),
-    row("logout", "Revoke refresh family and terminate session"),
-    row("whois [nick]", "Inspect profile card, counters & subdomain URL"),
-    row('bio "<text>"', "Update your profile bio (max 280 chars)"),
+    `${AMBER}${B}${texts.sectionIdentity}${R}`,
+    row("register [nick] [password]", texts.cmdRegister),
+    row("login [nick] [password]", texts.cmdLogin),
+    row("logout", texts.cmdLogout),
+    row("whois [nick]", texts.cmdWhois),
+    row('bio "<text>"', texts.cmdBio),
     "",
-    `${AMBER}${B}TRANSMISSIONS${R}`,
-    row('post "<text>"', "Broadcast a post (supports #tags and @mentions)"),
-    row("feed [--tag T] [--limit 20]", "Read global or filtered feed (--author <nick>)"),
-    row('reply <id> "<text>"', "Reply to post #<id> (notifies author via epoll)"),
-    row("live", "Stream incoming posts in real time (Ctrl+C exits)"),
+    `${AMBER}${B}${texts.sectionTransmissions}${R}`,
+    row('post "<text>"', texts.cmdPost),
+    row("feed [--tag T] [--limit 20]", texts.cmdFeed),
+    row('reply <id> "<text>"', texts.cmdReply),
+    row("live", texts.cmdLive),
     "",
-    `${AMBER}${B}GRAPH & EPOLL NOTIFICATIONS${R}`,
-    row("follow <nick> / unfollow <nick>", "Subscribe or unsubscribe from a handle"),
-    row("events [--watch]", "List unread epoll events or toggle interrupt panel"),
-    row("ack", "Acknowledge all unread notifications & reset counter"),
+    `${AMBER}${B}${texts.sectionGraph}${R}`,
+    row("follow <nick> / unfollow <nick>", texts.cmdFollow),
+    row("events [--watch]", texts.cmdEvents),
+    row("ack", texts.cmdAck),
     "",
-    `${AMBER}${B}SHELL & SHORTCUTS${R}`,
-    row("clear  (Ctrl+L)", "Clear terminal viewport"),
-    row("lang <en|ru>", "Switch interface locale (en / ru)"),
-    row("Ctrl+E / Ctrl+C / Tab / ↑↓", "Toggle epoll drawer · abort/exit · complete · history"),
+    `${AMBER}${B}${texts.sectionShell}${R}`,
+    row("clear  (Ctrl+L)", texts.cmdClear),
+    row("lang <en|ru>", texts.cmdLang),
+    row("Ctrl+E / Ctrl+C / Tab / ↑↓", texts.cmdShortcuts),
     "",
   ];
 }

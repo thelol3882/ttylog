@@ -75,17 +75,19 @@ export function TerminalShell({
 
   useEffect(() => {
     const onGlobalKeyDown = (e: globalThis.KeyboardEvent) => {
-      if (e.ctrlKey && e.key.toLowerCase() === "e") {
+      if (!e.ctrlKey || e.metaKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (e.code === "KeyE" || key === "e") {
         e.preventDefault();
         onToggleEpoll();
         return;
       }
-      if (e.ctrlKey && e.key.toLowerCase() === "l") {
+      if (e.code === "KeyL" || key === "l") {
         e.preventDefault();
         onClear();
         return;
       }
-      if (e.ctrlKey && e.key.toLowerCase() === "c") {
+      if (e.code === "KeyC" || key === "c") {
         if (window.getSelection()?.toString()) return;
         e.preventDefault();
         setInput("");

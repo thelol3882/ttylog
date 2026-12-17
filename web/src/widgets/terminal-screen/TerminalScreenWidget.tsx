@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuthSession } from "@/features/auth";
@@ -34,7 +34,9 @@ import {
   formatWhoisAnsi,
   parseCommand,
   redactHistoryCommand,
+  type HelpTexts,
   type InteractivePrompt,
+  type MotdTexts,
   type TerminalLine,
 } from "@/features/terminal";
 import { API_ERROR_CODES, extractApiError } from "@/shared/api/errorCodes";
@@ -59,8 +61,50 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
   const { user, isAuthenticated, login, register, logout } = useAuthSession();
   const epoll = useEpollNotifications(user?.id ?? null);
 
+  const motdTexts: MotdTexts = useMemo(
+    () => ({
+      subtitle: tWidget("motd.subtitle"),
+      subdomainFocus: tWidget("motd.subdomainFocus"),
+      nodeInfo: tWidget("motd.nodeInfo"),
+      startHint: tWidget("motd.startHint"),
+    }),
+    [tWidget],
+  );
+
+  const helpTexts: HelpTexts = useMemo(
+    () => ({
+      title: tWidget("help.title"),
+      sectionIdentity: tWidget("help.sectionIdentity"),
+      sectionTransmissions: tWidget("help.sectionTransmissions"),
+      sectionGraph: tWidget("help.sectionGraph"),
+      sectionShell: tWidget("help.sectionShell"),
+      cmdRegister: tWidget("help.cmdRegister"),
+      cmdLogin: tWidget("help.cmdLogin"),
+      cmdLogout: tWidget("help.cmdLogout"),
+      cmdWhois: tWidget("help.cmdWhois"),
+      cmdBio: tWidget("help.cmdBio"),
+      cmdPost: tWidget("help.cmdPost"),
+      cmdFeed: tWidget("help.cmdFeed"),
+      cmdReply: tWidget("help.cmdReply"),
+      cmdLive: tWidget("help.cmdLive"),
+      cmdFollow: tWidget("help.cmdFollow"),
+      cmdEvents: tWidget("help.cmdEvents"),
+      cmdAck: tWidget("help.cmdAck"),
+      cmdClear: tWidget("help.cmdClear"),
+      cmdLang: tWidget("help.cmdLang"),
+      cmdShortcuts: tWidget("help.cmdShortcuts"),
+    }),
+    [tWidget],
+  );
+
   const [lines, setLines] = useState<TerminalLine[]>(() =>
-    makeLines(formatMotdAnsi({ subdomain: initialSubdomain, baseDomain: env.baseDomain })),
+    makeLines(
+      formatMotdAnsi({
+        subdomain: initialSubdomain,
+        baseDomain: env.baseDomain,
+        texts: motdTexts,
+      }),
+    ),
   );
   const [busy, setBusy] = useState(false);
   const [liveActive, setLiveActive] = useState(false);
@@ -235,7 +279,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
           setInteractivePrompt({
             kind: "login",
             step: "password",
-            label: "password:",
+            label: tWidget("promptPassword"),
             masked: true,
             nick: clean,
           });
@@ -277,7 +321,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
         setInteractivePrompt({
           kind: "register",
           step: "password",
-          label: "password (min 8 chars):",
+          label: tWidget("promptPasswordMin"),
           masked: true,
           nick: clean,
         });
@@ -290,7 +334,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
         setInteractivePrompt({
           kind: "register",
           step: "confirm",
-          label: "confirm password:",
+          label: tWidget("promptConfirmPassword"),
           masked: true,
           nick: interactivePrompt.nick,
           password: val,
@@ -301,7 +345,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
           setInteractivePrompt({
             kind: "register",
             step: "password",
-            label: "password (min 8 chars):",
+            label: tWidget("promptPasswordMin"),
             masked: true,
             nick: interactivePrompt.nick,
           });
@@ -311,7 +355,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
         setInteractivePrompt({
           kind: "register",
           step: "bio",
-          label: "bio (optional, Enter to skip):",
+          label: tWidget("promptBioOptional"),
           masked: false,
           nick: interactivePrompt.nick,
           password: interactivePrompt.password,
@@ -363,7 +407,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
       }
 
       if (parsed.type === "help") {
-        append(...formatHelpManAnsi());
+        append(...formatHelpManAnsi(helpTexts));
         return;
       }
 
@@ -393,7 +437,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
           setInteractivePrompt({
             kind: "login",
             step: "nick",
-            label: "handle:",
+            label: tWidget("promptHandle"),
             masked: false,
           });
           return;
@@ -404,7 +448,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
           setInteractivePrompt({
             kind: "login",
             step: "password",
-            label: "password:",
+            label: tWidget("promptPassword"),
             masked: true,
             nick: clean,
           });
@@ -436,7 +480,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
           setInteractivePrompt({
             kind: "register",
             step: "nick",
-            label: "choose handle [a-z0-9-]:",
+            label: tWidget("promptChooseHandle"),
             masked: false,
           });
           return;
@@ -447,7 +491,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
           setInteractivePrompt({
             kind: "register",
             step: "password",
-            label: "password (min 8 chars):",
+            label: tWidget("promptPasswordMin"),
             masked: true,
             nick: clean,
           });
@@ -673,6 +717,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
       initialSubdomain,
       append,
       tWidget,
+      helpTexts,
       switchLocale,
       login,
       register,

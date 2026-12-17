@@ -15,5 +15,7 @@ export {
   formatSystemInfo,
   formatSystemOk,
   formatWhoisAnsi,
+  type HelpTexts,
+  type MotdTexts,
 } from "./services/ansiFormatters";
 export type * from "./types";

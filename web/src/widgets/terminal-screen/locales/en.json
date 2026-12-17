@@ -7,6 +7,12 @@
   "ttyLoginPassword": "Authenticating @{nick} — enter password (masked).",
   "ttyRegisterStart": "TTY identity provisioning — choose a DNS-safe handle (Ctrl+C to abort).",
   "ttyRegisterPassword": "Provisioning @{nick} — enter password (masked).",
+  "promptHandle": "handle:",
+  "promptChooseHandle": "choose handle [a-z0-9-]:",
+  "promptPassword": "password:",
+  "promptPasswordMin": "password (min 8 chars):",
+  "promptConfirmPassword": "confirm password:",
+  "promptBioOptional": "bio (optional, Enter to skip):",
   "loggedIn": "Session established for @{nick}. epoll channel attaching...",
   "registered": "Identity @{nick} provisioned -> {url}",
   "notLoggedIn": "No active session.",
@@ -26,5 +32,33 @@
   "followed": "Now following @{nick} ({count} followers).",
   "unfollowed": "Unfollowed @{nick} ({count} followers).",
   "unknownCommand": "Unknown command '{cmd}'. Type 'help' for available commands.",
-  "localeChanged": "Locale switched to {locale}."
+  "localeChanged": "Locale switched to {locale}.",
+  "motd": {
+    "subtitle": "social terminal bbs",
+    "subdomainFocus": "subdomain focus",
+    "nodeInfo": "curl-ready ANSI · epoll ws-gateway",
+    "startHint": "Type 'help' to start · 'register' or 'login' for TTY auth"
+  },
+  "help": {
+    "title": "BBS Terminal Reference",
+    "sectionIdentity": "IDENTITY (TTY interactive or one-liner)",
+    "sectionTransmissions": "TRANSMISSIONS",
+    "sectionGraph": "GRAPH & EPOLL NOTIFICATIONS",
+    "sectionShell": "SHELL & SHORTCUTS",
+    "cmdRegister": "Provision handle (interactive wizard if omitted)",
+    "cmdLogin": "Open session (masked TTY password prompt)",
+    "cmdLogout": "Revoke refresh family and terminate session",
+    "cmdWhois": "Inspect profile card, counters & subdomain URL",
+    "cmdBio": "Update your profile bio (max 280 chars)",
+    "cmdPost": "Broadcast a post (supports #tags and @mentions)",
+    "cmdFeed": "Read global or filtered feed (--author <nick>)",
+    "cmdReply": "Reply to post #<id> (notifies author via epoll)",
+    "cmdLive": "Stream incoming posts in real time (Ctrl+C exits)",
+    "cmdFollow": "Subscribe or unsubscribe from a handle",
+    "cmdEvents": "List unread epoll events or toggle interrupt panel",
+    "cmdAck": "Acknowledge all unread notifications & reset counter",
+    "cmdClear": "Clear terminal viewport",
+    "cmdLang": "Switch interface locale (en / ru)",
+    "cmdShortcuts": "Toggle epoll drawer · abort/exit · complete · history"
+  }
 }
