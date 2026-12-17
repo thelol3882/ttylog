@@ -40,7 +40,7 @@ def _redis_url() -> str:
 async def startup(ctx: dict[str, Any]) -> None:
     setup_logging()
     core_settings = CoreSettings()
-    db_url = core_settings.resolved_database_url()
+    db_url = core_settings.database_url
     if not db_url:
         raise RuntimeError("DATABASE_URL or CORE_DATABASE_URL is required for worker")
 
