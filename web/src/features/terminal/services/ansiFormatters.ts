@@ -37,6 +37,7 @@ export interface HelpTexts {
   cmdPost: string;
   cmdFeed: string;
   cmdReply: string;
+  cmdThread: string;
   cmdLive: string;
   cmdFollow: string;
   cmdEvents: string;
@@ -88,6 +89,7 @@ export function formatHelpManAnsi(texts: HelpTexts): string[] {
     row('post "<text>"', texts.cmdPost),
     row("feed [--tag T] [--limit 20]", texts.cmdFeed),
     row('reply <id> "<text>"', texts.cmdReply),
+    row("thread <id>", texts.cmdThread),
     row("live", texts.cmdLive),
     "",
     `${AMBER}${B}${texts.sectionGraph}${R}`,
@@ -151,4 +153,27 @@ export function formatWhoisAnsi(profile: WhoisDisplayData): string[] {
     `  ${GRAY}curl:${R} ${CYAN}curl ${profile.subdomain_url}${R}`,
     border,
   ];
+}
+
+export function formatThreadAnsi(
+  root: PostDisplayData,
+  replies: PostDisplayData[],
+  noRepliesText: string,
+): string[] {
+  const lines: string[] = [...formatPostAnsi(root)];
+  if (replies.length === 0) {
+    lines.push(`    ${GRAY}└─ ${D}${noRepliesText}${R}`);
+    return lines;
+  }
+  replies.forEach((reply, idx) => {
+    const isLast = idx === replies.length - 1;
+    const branch = isLast ? "└─" : "├─";
+    const stem = isLast ? "  " : "│ ";
+    lines.push(
+      `    ${GRAY}${branch}${R} ${AMBER}#${reply.seq_id}${R} ` +
+        `${BGREEN}${B}@${reply.author_nick}${R}  ${GRAY}${formatPostTime(reply.created_at)}${R}`,
+    );
+    lines.push(`    ${GRAY}${stem}${R}   ${WHITE}${highlightBodyAnsi(reply.body)}${R}`);
+  });
+  return lines;
 }

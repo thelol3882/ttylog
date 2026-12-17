@@ -28,6 +28,7 @@ interface TerminalShellProps {
   onToggleEpoll: () => void;
   onTagClick: (tag: string) => void;
   onNickClick: (nick: string) => void;
+  onPostClick: (seqId: number) => void;
   onSwitchLocale: (next: "en" | "ru") => void;
 }
 
@@ -47,6 +48,7 @@ export function TerminalShell({
   onToggleEpoll,
   onTagClick,
   onNickClick,
+  onPostClick,
   onSwitchLocale,
 }: TerminalShellProps) {
   const t = useTranslations("terminal");
@@ -187,7 +189,17 @@ export function TerminalShell({
             <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/70" />
           </span>
-          <span className="ml-1 font-semibold tracking-wide text-zinc-300">
+          <svg
+            aria-hidden
+            viewBox="0 0 32 32"
+            className="ml-1.5 h-4 w-4 shrink-0"
+          >
+            <rect width="32" height="32" rx="7" fill="#131922" stroke="#2B3545" strokeWidth="1.5" />
+            <path d="M8 10.5L14.5 16L8 21.5" fill="none" stroke="#3FB950" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+            <line x1="16.5" y1="21.5" x2="23.5" y2="21.5" stroke="#38BDF8" strokeWidth="2.8" strokeLinecap="round" />
+            <circle cx="23.5" cy="11" r="2.2" fill="#FBBF24" />
+          </svg>
+          <span className="font-semibold tracking-wide text-zinc-300">
             tty0 — {subdomain ? `${subdomain}.ttylog` : "ttylog.bbs"}
           </span>
           {interactivePrompt ? (
@@ -234,6 +246,7 @@ export function TerminalShell({
               ansi={line.ansi}
               onTagClick={onTagClick}
               onNickClick={onNickClick}
+              onPostClick={onPostClick}
             />
           ))}
 

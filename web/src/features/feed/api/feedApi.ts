@@ -37,6 +37,14 @@ export const feedApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: [{ type: "Feed", id: "LIST" }],
     }),
+    getPost: builder.query<PostItem, number>({
+      query: (seqId) => `/api/v1/posts/${seqId}/`,
+      providesTags: (_res, _err, seqId) => [{ type: "Post", id: seqId }],
+    }),
+    getPostReplies: builder.query<PostItem[], number>({
+      query: (seqId) => `/api/v1/posts/${seqId}/replies/`,
+      providesTags: (_res, _err, seqId) => [{ type: "Post", id: seqId }],
+    }),
   }),
 });
 
@@ -44,4 +52,6 @@ export const {
   useLazyGetFeedQuery,
   useCreatePostMutation,
   useReplyToPostMutation,
+  useLazyGetPostQuery,
+  useLazyGetPostRepliesQuery,
 } = feedApi;

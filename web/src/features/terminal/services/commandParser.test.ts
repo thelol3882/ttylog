@@ -30,11 +30,15 @@ describe("commandParser", () => {
     });
   });
 
-  it("parses reply with or without # prefix", () => {
+  it("parses reply and thread with or without # prefix", () => {
     expect(parseCommand('reply #42 "nice stack"')).toEqual({
       type: "reply",
       postId: 42,
       body: "nice stack",
+    });
+    expect(parseCommand("thread #2")).toEqual({
+      type: "thread",
+      postId: 2,
     });
   });
 

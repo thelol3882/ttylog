@@ -14,6 +14,7 @@ export {
   formatSystemErr,
   formatSystemInfo,
   formatSystemOk,
+  formatThreadAnsi,
   formatWhoisAnsi,
   type HelpTexts,
   type MotdTexts,

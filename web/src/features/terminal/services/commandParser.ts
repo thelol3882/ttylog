@@ -6,6 +6,7 @@ export const COMMAND_NAMES = [
   "post",
   "feed",
   "reply",
+  "thread",
   "follow",
   "unfollow",
   "whois",
@@ -31,6 +32,7 @@ export type ParsedCommand =
   | { type: "post"; body: string }
   | { type: "feed"; tag?: string; author?: string; limit: number }
   | { type: "reply"; postId: number; body: string }
+  | { type: "thread"; postId: number }
   | { type: "follow"; nick: string }
   | { type: "unfollow"; nick: string }
   | { type: "whois"; nick?: string }
@@ -135,6 +137,15 @@ export function parseCommand(raw: string): ParsedCommand {
         return { type: "error", message: 'Usage: reply <post_id> "<text>"' };
       }
       return { type: "reply", postId, body };
+    }
+    case "thread":
+    case "show": {
+      const rawId = (args[0] ?? "").replace(/^#/, "");
+      const postId = Number.parseInt(rawId, 10);
+      if (!Number.isFinite(postId) || postId <= 0) {
+        return { type: "error", message: "Usage: thread <post_id>" };
+      }
+      return { type: "thread", postId };
     }
     case "feed": {
       let tag: string | undefined;

@@ -2,7 +2,7 @@
 <title>ttylog: social terminal BBS</title>
 <defs>
   <clipPath id="card"><rect x="1" y="1" width="1198" height="278" rx="20"/></clipPath>
-  <radialGradient id="glow" cx="170" cy="140" r="460" gradientUnits="userSpaceOnUse">
+  <radialGradient id="glow" cx="150" cy="140" r="460" gradientUnits="userSpaceOnUse">
     <stop offset="0" stop-color="#3FB950" stop-opacity="0.16"/>
     <stop offset="0.55" stop-color="#39D353" stop-opacity="0.05"/>
     <stop offset="1" stop-color="#3FB950" stop-opacity="0"/>
@@ -11,13 +11,17 @@
     <stop offset="0" stop-color="#38BDF8" stop-opacity="0.10"/>
     <stop offset="1" stop-color="#38BDF8" stop-opacity="0"/>
   </radialGradient>
+  <linearGradient id="logoBg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#1A2230"/>
+    <stop offset="1" stop-color="#0B0E14"/>
+  </linearGradient>
 </defs>
 <style>
   .rise{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
   .r1{animation-delay:.08s}.r2{animation-delay:.2s}.r3{animation-delay:.32s}
   @keyframes rise{from{opacity:0;transform:translateY(10px)}}
-  .bar{transform-box:fill-box;transform-origin:top;animation:bar .8s cubic-bezier(.2,.7,.2,1) .1s both}
-  @keyframes bar{from{transform:scaleY(0)}}
+  .pop{transform-box:fill-box;transform-origin:center;animation:pop .7s cubic-bezier(.2,.8,.2,1) .05s both}
+  @keyframes pop{from{opacity:0;transform:scale(.9)}}
   .fade{animation:fade 1.3s ease-out .2s both}
   @keyframes fade{from{opacity:0}}
   .blink{animation:blink 1.2s steps(1) infinite}
@@ -29,22 +33,14 @@
   <rect width="1200" height="280" fill="url(#glow)"/>
   <rect width="1200" height="280" fill="url(#glow2)"/>
 
-  <!-- Oversized faint terminal motif on right -->
-  <g class="fade" opacity="0.09" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-weight="700" fill="#3FB950">
-    <text x="640" y="218" font-size="210" letter-spacing="-8">&gt;_</text>
-    <text x="905" y="130" font-size="38" fill="#38BDF8">EPOLLIN</text>
-    <text x="905" y="176" font-size="28" fill="#E6EDF3">fd=4</text>
-    <text x="905" y="216" font-size="24" fill="#FBBF24">*.ttylog</text>
-  </g>
-
-  <!-- Subtle right-side mini TTY preview card -->
-  <g class="rise r2" transform="translate(715 44)">
-    <rect width="435" height="192" rx="12" fill="#0B0E14" stroke="#262E3D"/>
+  <!-- Right-side live TTY preview card -->
+  <g class="rise r2" transform="translate(725 44)">
+    <rect width="425" height="192" rx="12" fill="#0B0E14" stroke="#262E3D"/>
     <circle cx="20" cy="18" r="4.5" fill="#F43F5E" opacity="0.75"/>
     <circle cx="35" cy="18" r="4.5" fill="#FBBF24" opacity="0.75"/>
     <circle cx="50" cy="18" r="4.5" fill="#34D399" opacity="0.75"/>
     <text x="72" y="22" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">tty0 — alex.ttylog</text>
-    <line x1="0" y1="34" x2="435" y2="34" stroke="#1F2633"/>
+    <line x1="0" y1="34" x2="425" y2="34" stroke="#1F2633"/>
     <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">
       <text x="16" y="58"><tspan fill="#34D399" font-weight="600">alex</tspan><tspan fill="#6E7681">@</tspan><tspan fill="#38BDF8">ttylog</tspan><tspan fill="#6E7681">:~$ </tspan><tspan fill="#E6EDF3">post "hello #ttylog"</tspan></text>
       <text x="16" y="80"><tspan fill="#34D399" font-weight="600">[OK]</tspan><tspan fill="#C9D1D9"> Transmitted post #42.</tspan></text>
@@ -52,7 +48,7 @@
       <text x="16" y="124"><tspan fill="#8B949E">  :: </tspan><tspan fill="#F0F6FC">@bob replied to #42 -&gt; "nice stack"</tspan></text>
       <text x="16" y="150"><tspan fill="#34D399" font-weight="600">alex</tspan><tspan fill="#6E7681">@</tspan><tspan fill="#38BDF8">ttylog</tspan><tspan fill="#6E7681">:~$ </tspan><tspan fill="#34D399" class="blink">█</tspan></text>
     </g>
-    <line x1="0" y1="164" x2="435" y2="164" stroke="#1F2633"/>
+    <line x1="0" y1="164" x2="425" y2="164" stroke="#1F2633"/>
     <text x="14" y="182" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">
       <tspan fill="#34D399" font-weight="600">[alex@ttylog]</tspan>
       <tspan fill="#484F58"> | </tspan>
@@ -65,14 +61,21 @@
 </g>
 <rect x=".5" y=".5" width="1199" height="279" rx="20.5" fill="none" stroke="#30363D"/>
 
-<g id="logo" transform="translate(46 30)">
-  <rect class="bar" x="0" y="34" width="6" height="152" rx="3" fill="#3FB950"/>
+<!-- Logo mark (152x152 slot) -->
+<g id="logo" class="pop" transform="translate(52 64)">
+  <rect width="152" height="152" rx="34" fill="url(#logoBg)" stroke="#30363D" stroke-width="2.5"/>
+  <rect x="30" y="38" width="44" height="7" rx="3.5" fill="#2A3546"/>
+  <rect x="30" y="52" width="28" height="7" rx="3.5" fill="#1F2937"/>
+  <circle cx="114" cy="44" r="14" fill="#FBBF24" opacity="0.16"/>
+  <circle cx="114" cy="44" r="7.5" fill="#FBBF24"/>
+  <path d="M32 70 L64 92 L32 114" fill="none" stroke="#3FB950" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="74" y1="114" x2="120" y2="114" stroke="#38BDF8" stroke-width="13" stroke-linecap="round"/>
 </g>
 
-<g id="wordmark" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">
-  <text class="rise" x="92" y="76" fill="#3FB950" font-size="13" font-weight="700" letter-spacing="2.4">SOCIAL TERMINAL BBS</text>
-  <text class="rise r1" x="90" y="156" fill="#F0F6FC" font-size="76" font-weight="700" letter-spacing="-2.5">ttylog</text>
-  <text class="rise r2" x="93" y="204" fill="#38BDF8" font-size="19" font-weight="600">curl-ready ANSI  <tspan fill="#6E7681">·</tspan>  <tspan fill="#B1BAC4" font-weight="400">epoll WebSocket interrupts</tspan></text>
-  <text class="rise r3" x="93" y="238" fill="#8B949E" font-size="15">FastAPI · Next.js · PostgreSQL · Redis · shared-kit</text>
+<g id="wordmark" transform="translate(152 0)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">
+  <text class="rise" x="92" y="84" fill="#3FB950" font-size="13" font-weight="700" letter-spacing="2.4">SOCIAL TERMINAL BBS</text>
+  <text class="rise r1" x="90" y="160" fill="#F0F6FC" font-size="74" font-weight="700" letter-spacing="-2.5">ttylog</text>
+  <text class="rise r2" x="93" y="204" fill="#38BDF8" font-size="18" font-weight="600">curl-ready ANSI <tspan fill="#6E7681">·</tspan> <tspan fill="#B1BAC4" font-weight="400">epoll WebSockets</tspan></text>
+  <text class="rise r3" x="93" y="236" fill="#8B949E" font-size="14">FastAPI · Next.js · PostgreSQL · Redis</text>
 </g>
 </svg>

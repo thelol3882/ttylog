@@ -7,6 +7,8 @@ import { useAuthSession } from "@/features/auth";
 import {
   useCreatePostMutation,
   useLazyGetFeedQuery,
+  useLazyGetPostQuery,
+  useLazyGetPostRepliesQuery,
   useReplyToPostMutation,
   type PostItem,
 } from "@/features/feed";
@@ -31,6 +33,7 @@ import {
   formatSystemErr,
   formatSystemInfo,
   formatSystemOk,
+  formatThreadAnsi,
   formatWhoisAnsi,
   parseCommand,
   redactHistoryCommand,
@@ -89,6 +92,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
       cmdPost: tWidget("help.cmdPost"),
       cmdFeed: tWidget("help.cmdFeed"),
       cmdReply: tWidget("help.cmdReply"),
+      cmdThread: tWidget("help.cmdThread"),
       cmdLive: tWidget("help.cmdLive"),
       cmdFollow: tWidget("help.cmdFollow"),
       cmdEvents: tWidget("help.cmdEvents"),
@@ -115,6 +119,8 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
   const [knownNicks, setKnownNicks] = useState<string[]>([]);
 
   const [triggerFeed] = useLazyGetFeedQuery();
+  const [triggerPost] = useLazyGetPostQuery();
+  const [triggerPostReplies] = useLazyGetPostRepliesQuery();
   const [createPost] = useCreatePostMutation();
   const [replyToPost] = useReplyToPostMutation();
   const [triggerWhois] = useLazyGetWhoisQuery();
@@ -655,6 +661,14 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
             append(...formatPostAnsi(created));
             break;
           }
+          case "thread": {
+            const [root, replies] = await Promise.all([
+              triggerPost(parsed.postId).unwrap(),
+              triggerPostReplies(parsed.postId).unwrap(),
+            ]);
+            append(...formatThreadAnsi(root, replies, tWidget("noRepliesYet")), "");
+            break;
+          }
           case "whois": {
             const target = parsed.nick ?? user?.nick ?? initialSubdomain;
             if (!target) {
@@ -728,6 +742,8 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
       refreshKnownNicks,
       translateError,
       triggerFeed,
+      triggerPost,
+      triggerPostReplies,
       epoll,
       createPost,
       replyToPost,
@@ -779,6 +795,7 @@ export function TerminalScreenWidget({ initialSubdomain }: TerminalScreenWidgetP
         onToggleEpoll={epoll.toggleDrawer}
         onTagClick={(tag) => void executeCommand(`feed --tag ${tag}`)}
         onNickClick={(nick) => void executeCommand(`whois ${nick}`)}
+        onPostClick={(seqId) => void executeCommand(`thread ${seqId}`)}
         onSwitchLocale={(next) => void switchLocale(next)}
       />
 
