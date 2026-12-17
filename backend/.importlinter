@@ -1,0 +1,163 @@
+[importlinter]
+root_package = ttylog
+include_external_packages = True
+
+[importlinter:contract:core-is-the-bottom]
+name = ttylog.core does not import the app or domain modules
+type = forbidden
+source_modules =
+    ttylog.core
+forbidden_modules =
+    ttylog.main
+    ttylog.health
+    ttylog.profiles
+    ttylog.posts
+    ttylog.follows
+    ttylog.realtime
+
+[importlinter:contract:domain-is-plain-python]
+name = Domain objects, errors, and events know nothing about FastAPI, Starlette, or SQLAlchemy
+type = forbidden
+source_modules =
+    ttylog.*.domain
+    ttylog.*.errors
+    ttylog.*.events
+forbidden_modules =
+    fastapi
+    starlette
+    sqlalchemy
+
+[importlinter:contract:models-without-web-framework]
+name = Models know nothing about FastAPI or Starlette
+type = forbidden
+source_modules =
+    ttylog.profiles.models
+    ttylog.posts.models
+    ttylog.follows.models
+forbidden_modules =
+    fastapi
+    starlette
+
+[importlinter:contract:routers-without-sql]
+name = Routers do not use repositories or SQLAlchemy directly
+type = forbidden
+source_modules =
+    ttylog.*.routers
+forbidden_modules =
+    ttylog.*.repositories
+    sqlalchemy
+allow_indirect_imports = True
+
+[importlinter:contract:services-without-web-framework]
+name = Services know nothing about FastAPI or Starlette
+type = forbidden
+source_modules =
+    ttylog.*.services
+forbidden_modules =
+    fastapi
+    starlette
+
+[importlinter:contract:services-without-sql]
+name = Services do not write SQL directly
+type = forbidden
+source_modules =
+    ttylog.*.services
+forbidden_modules =
+    sqlalchemy
+allow_indirect_imports = True
+
+[importlinter:contract:queries-only-read]
+name = Queries do not import services or repositories
+type = forbidden
+source_modules =
+    ttylog.*.queries
+forbidden_modules =
+    ttylog.*.services
+    ttylog.*.repositories
+allow_indirect_imports = True
+
+[importlinter:contract:profiles-through-public]
+name = profiles uses other domain modules only through their public.py
+type = forbidden
+source_modules =
+    ttylog.profiles
+forbidden_modules =
+    ttylog.posts.models
+    ttylog.posts.repositories
+    ttylog.posts.services
+    ttylog.posts.queries
+    ttylog.posts.uow
+    ttylog.posts.deps
+    ttylog.follows.models
+    ttylog.follows.repositories
+    ttylog.follows.services
+    ttylog.follows.queries
+    ttylog.follows.uow
+    ttylog.follows.deps
+    ttylog.realtime
+allow_indirect_imports = True
+
+[importlinter:contract:posts-through-public]
+name = posts uses other domain modules only through their public.py
+type = forbidden
+source_modules =
+    ttylog.posts
+forbidden_modules =
+    ttylog.profiles.models
+    ttylog.profiles.repositories
+    ttylog.profiles.services
+    ttylog.profiles.queries
+    ttylog.profiles.uow
+    ttylog.profiles.deps
+    ttylog.follows.models
+    ttylog.follows.repositories
+    ttylog.follows.services
+    ttylog.follows.queries
+    ttylog.follows.uow
+    ttylog.follows.deps
+    ttylog.realtime
+allow_indirect_imports = True
+
+[importlinter:contract:follows-through-public]
+name = follows uses other domain modules only through their public.py
+type = forbidden
+source_modules =
+    ttylog.follows
+forbidden_modules =
+    ttylog.profiles.models
+    ttylog.profiles.repositories
+    ttylog.profiles.services
+    ttylog.profiles.queries
+    ttylog.profiles.uow
+    ttylog.profiles.deps
+    ttylog.posts.models
+    ttylog.posts.repositories
+    ttylog.posts.services
+    ttylog.posts.queries
+    ttylog.posts.uow
+    ttylog.posts.deps
+    ttylog.realtime
+allow_indirect_imports = True
+
+[importlinter:contract:realtime-through-public]
+name = realtime uses other domain modules only through their public.py and events.py
+type = forbidden
+source_modules =
+    ttylog.realtime
+forbidden_modules =
+    ttylog.profiles.models
+    ttylog.profiles.repositories
+    ttylog.profiles.services
+    ttylog.profiles.queries
+    ttylog.profiles.uow
+    ttylog.posts.models
+    ttylog.posts.repositories
+    ttylog.posts.services
+    ttylog.posts.queries
+    ttylog.posts.uow
+    ttylog.follows.models
+    ttylog.follows.repositories
+    ttylog.follows.services
+    ttylog.follows.queries
+    ttylog.follows.uow
+allow_indirect_imports = True

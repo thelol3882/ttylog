@@ -1,0 +1,66 @@
+[project]
+name = "ttylog-backend"
+version = "0.1.0"
+description = "ttylog BBS backend: FastAPI + shared-kit (core, auth, ws-gateway, notifications)"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "fastapi>=0.121",
+    "uvicorn[standard]>=0.34",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.7",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "asyncpg>=0.30",
+    "alembic>=1.14",
+    "redis>=5.2",
+    "msgpack>=1.1.2",
+    "uuid-utils>=0.10",
+    "cryptography>=44",
+    "httpx>=0.28",
+    "phonenumbers>=8.13",
+    "pyjwt>=2.10",
+    "pyotp>=2.9",
+    "webauthn>=2.8",
+    "user-agents>=2.2",
+    "py_vapid>=1.9",
+    "pywebpush>=2.0",
+    "requests>=2.32",
+    "tzdata>=2025.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "aiosqlite>=0.20",
+    "ruff>=0.11",
+    "import-linter>=2.3",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+exclude = [
+    "core",
+    "auth_service",
+    "ws_gateway",
+    "notification_service",
+    "migrations",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["RUF001"]
+"ttylog/core/ansi.py" = ["RUF001"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "postgres: needs a real PostgreSQL database (CORE_TEST_DATABASE_URL)",
+]
