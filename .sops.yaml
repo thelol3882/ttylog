@@ -1,0 +1,7 @@
+creation_rules:
+  - path_regex: ^deploy[/\\]origin[/\\]ca-key\.enc\.env$
+    age: age1lurfrky5rmjrh6m4n6vu5y8vusfhyeetyls0se6rz9tgvwur7qqqyuup9y
+  - path_regex: ^secrets\.env$
+    age: age1lurfrky5rmjrh6m4n6vu5y8vusfhyeetyls0se6rz9tgvwur7qqqyuup9y,age1u65ax7sv5m5yy67r5d00j5c0e04sgj72ggalqef7euq84ega7paqny4unj
+  - path_regex: ^deploy[/\\]origin[/\\]origin-key\.enc\.env$
+    age: age1lurfrky5rmjrh6m4n6vu5y8vusfhyeetyls0se6rz9tgvwur7qqqyuup9y

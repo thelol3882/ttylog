@@ -1,0 +1,8 @@
+services:
+  backend:
+    image: ghcr.io/thelol3882/ttylog-backend:${TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        GIT_SHA: ${GIT_SHA:-}

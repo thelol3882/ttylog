@@ -1,0 +1,3 @@
+# sops files must stay LF: a CRLF checkout breaks their values and MAC (luxen env)
+secrets.env text eol=lf
+.sops.yaml text eol=lf

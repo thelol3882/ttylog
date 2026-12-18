@@ -1,0 +1,261 @@
+name: ttylog
+
+git:
+  develop: develop
+  production: main
+  merge_strategy: rebase
+  commit_format: "chore(release): {versions} ({bump_type})"
+  remote_url: https://github.com/thelol3882/ttylog
+
+components:
+  - name: backend
+    directory: backend
+    image: ghcr.io/thelol3882/ttylog-backend
+    services: [backend, worker]
+    build_compose: docker-compose.build.yml
+    source_root: /app
+    version:
+      file: pyproject.toml
+      tool: uv
+    ci_runner: docker
+    ci_prepare: auto
+    ci:
+      - name: ruff
+        command: uv run ruff check ttylog tests
+      - name: import-linter
+        command: uv run lint-imports
+      - name: pytest
+        command: uv run pytest
+
+  - name: web
+    directory: web
+    image: ghcr.io/thelol3882/ttylog-web
+    services: [frontend]
+    build_compose: docker-compose.build.yml
+    version:
+      file: package.json
+      tool: pnpm
+    ci_runner: local
+    ci_prepare: auto
+    ci:
+      - name: test
+        command: pnpm test
+      - name: lint
+        command: pnpm lint
+      - name: typecheck
+        command: pnpm typecheck
+      - name: i18n
+        command: pnpm i18n:check
+
+  - name: infra
+    directory: .
+    services: [postgres, redis, nginx]
+    infra: true
+
+deploy:
+  path: /root/ttylog
+  compose_file: docker-compose.prod.yml
+  reload_after: [nginx]
+  health_check:
+    method: http
+    url: /ready
+    port: 8000
+    expect_json:
+      status: ok
+    retries: 10
+    delay: 3
+  migrate:
+    service: backend
+    tool: custom
+    check: 'python -c "import subprocess, sys; cur=subprocess.check_output([\"alembic\",\"current\"], text=True); hds=subprocess.check_output([\"alembic\",\"heads\"], text=True); c={l.split()[0] for l in cur.splitlines() if l.strip()}; h={l.split()[0] for l in hds.splitlines() if l.strip()}; sys.exit(0 if h and h.issubset(c) else 1)"'
+    command: alembic upgrade heads
+    backup: true
+    timeout: 10m
+  config_files:
+    - { local: deploy/nginx/nginx.conf, remote: deploy/nginx/nginx.conf, chmod: "644" }
+    - { local: deploy/nginx/00-cloudflare.conf, remote: deploy/nginx/00-cloudflare.conf, chmod: "644" }
+    - { local: deploy/nginx/conf.d/00-default.conf, remote: deploy/nginx/conf.d/00-default.conf, chmod: "644" }
+    - { local: deploy/nginx/conf.d/ttylog.conf, remote: deploy/nginx/conf.d/ttylog.conf, chmod: "644" }
+    - { local: deploy/nginx/origin.pem, remote: deploy/ssl/origin.pem, chmod: "644" }
+    - { local: deploy/nginx/origin-pull-ca.pem, remote: deploy/ssl/origin-pull-ca.pem, chmod: "644" }
+
+database:
+  container: ttylog-postgres
+  user_env: POSTGRES_USER
+  name_env: POSTGRES_DB
+
+env:
+  source: repo
+  file: secrets.env
+  delivery: ram
+  schema:
+    BASE_DOMAIN: { required: true, default: "ttylog.dev" }
+    BASE_SCHEME: { required: true, default: "https" }
+    PUBLIC_WEB_PORT: { default: "443" }
+    PUBLIC_API_PORT: { default: "443" }
+    POSTGRES_DB: { required: true, default: "ttylog" }
+    POSTGRES_USER: { required: true, default: "ttylog" }
+    POSTGRES_PASSWORD: { required: true, secret: true, generate: rand-hex-24 }
+    POSTGRES_HOST_PORT: { default: "5432" }
+    REDIS_HOST_PORT: { default: "6379" }
+    CORE_DEBUG: { required: true, default: "false" }
+    CORE_LOG_JSON: { default: "true" }
+    CORE_LOG_LEVEL: { default: "INFO" }
+    CORE_SECRET_KEY: { required: true, secret: true, generate: rand-base64-32 }
+    CORE_TRUSTED_PROXIES: { default: "127.0.0.1,::1,172.16.0.0/12" }
+    CORE_PWNED_CHECK_ENABLED: { default: "false" }
+    CORE_PASSWORD_MIN_LENGTH: { default: "8" }
+    CORE_ENCRYPTION_KEYS: { required: true, secret: true, description: 'JSON {"totp": ["<fernet-key>"]}' }
+    DATABASE_URL: { required: false, secret: true }
+    CORE_REDIS_URL: { default: "redis://redis:6379/0" }
+    AUTH_JWT_SECRET: { required: true, secret: true, generate: rand-base64-32 }
+    AUTH_ACCESS_TOKEN_LIFETIME: { default: "900" }
+    AUTH_REFRESH_TOKEN_LIFETIME: { default: "604800" }
+    AUTH_PASSWORD_HASH_ITERATIONS: { default: "200000" }
+    WS_TICKET_TTL_SECONDS: { default: "30" }
+    MFA_TOTP_ISSUER: { default: "ttylog" }
+    WEBAUTHN_RP_ID: { required: true, default: "ttylog.dev" }
+    WEBAUTHN_RP_NAME: { default: "ttylog" }
+    WEBAUTHN_ORIGINS: { required: true, default: "https://ttylog.dev" }
+    WS_GATEWAY_BROADCAST: { default: "redis" }
+    WS_GATEWAY_REDIS_URL: { default: "redis://redis:6379/0" }
+    WS_GATEWAY_REDIS_PREFIX: { default: "ttylog:ws:" }
+    WS_GATEWAY_ALLOWED_ORIGINS: { default: "https://ttylog.dev" }
+    NOTIFICATIONS_CHANNELS: { default: "" }
+    NOTIFICATIONS_DEFAULT_TIMEZONE: { default: "UTC" }
+    TTYLOG_BASE_DOMAIN: { required: true, default: "ttylog.dev" }
+    TTYLOG_BASE_SCHEME: { required: true, default: "https" }
+    TTYLOG_PUBLIC_WEB_PORT: { default: "443" }
+    TTYLOG_CORS_ORIGINS: { required: true, default: "https://ttylog.dev" }
+    TTYLOG_CORS_ORIGIN_REGEX: { required: true, default: "^https://([a-z0-9-]+\\.)?ttylog\\.dev$" }
+    TTYLOG_EMAIL_DOMAIN: { default: "ttylog.dev" }
+    TTYLOG_OUTBOX_MODE: { default: "worker" }
+    NEXT_PUBLIC_API_URL: { required: true, default: "https://api.ttylog.dev" }
+    NEXT_PUBLIC_WS_URL: { required: true, default: "wss://api.ttylog.dev" }
+    NEXT_PUBLIC_BASE_DOMAIN: { required: true, default: "ttylog.dev" }
+    NEXT_PUBLIC_BASE_SCHEME: { required: true, default: "https" }
+    NEXT_PUBLIC_WEB_PORT: { default: "443" }
+    INTERNAL_API_URL: { default: "http://backend:8000" }
+    IRON_SESSION_PASSWORD: { required: true, secret: true, generate: rand-hex-24 }
+    COOKIE_DOMAIN: { default: ".ttylog.dev" }
+    BACKUP_S3_ACCESS_KEY_ID: { required: true, secret: true }
+    BACKUP_S3_SECRET_ACCESS_KEY: { required: true, secret: true }
+
+backup:
+  engine: agent
+  file_prefix: ttylog
+  schedule: "0 3 * * *"
+  verify:
+    enabled: true
+    schedule: "Sun *-*-* 04:30:00"
+  storage:
+    endpoint: https://s3.eu-central-003.backblazeb2.com
+    bucket: ttylog-backups
+    region: eu-central-003
+    prefix: ttylog
+  encryption:
+    enabled: true
+    recipients:
+      - age1lurfrky5rmjrh6m4n6vu5y8vusfhyeetyls0se6rz9tgvwur7qqqyuup9y
+  retention:
+    local:
+      keep_days: 3
+      keep_last: 2
+    remote:
+      keep_daily: 14
+      keep_weekly: 8
+      keep_monthly: 6
+      keep_last: 3
+    safety:
+      keep_days: 30
+      keep_last: 2
+  pitr:
+    enabled: true
+    keep_days: 7
+    archive_timeout: 60s
+    lag_alert: 5m
+
+registry:
+  owner: thelol3882
+  keep: 5
+
+server:
+  log_services:
+    - { name: backend, description: "FastAPI BBS API + WS Gateway" }
+    - { name: worker, description: "arq transactional outbox worker" }
+    - { name: frontend, description: "Next.js terminal UI + BFF" }
+    - { name: nginx, description: "Cloudflare edge TLS + reverse proxy" }
+    - { name: postgres, description: "PostgreSQL 17" }
+    - { name: redis, description: "Redis 7 pub/sub & presence" }
+
+monitoring:
+  postgres: {}
+  redis:
+    container: ttylog-redis
+
+setup:
+  bootstrap:
+    docker: true
+    upgrade: false
+  create_dirs:
+    - backups
+    - deploy/ssl
+    - deploy/nginx/conf.d
+  env_template: .env.example
+  harden:
+    ssh:
+      disable_password_auth: true
+    firewall:
+      allow: ["80", "443"]
+      ssh_rate_limit: true
+    docker_logs:
+      max_size: 10m
+      max_file: "3"
+    fail2ban: true
+    auto_upgrades:
+      time: "03:00"
+      scope: security
+  agent:
+    network: tailscale
+    port: 7443
+    monitor:
+      enabled: true
+    updates:
+      refresh_hours: 6
+      digest: daily
+    maintenance:
+      window: "Sun 04:00"
+      upgrade: security
+      reboot: if-required
+      backup_first: true
+  origin_pull:
+    zone: ttylog.dev
+    hosts:
+      - ttylog.dev
+      - api.ttylog.dev
+    ca_file: deploy/nginx/origin-pull-ca.pem
+    ca_remote: deploy/ssl/origin-pull-ca.pem
+    ca_key_file: deploy/origin/ca-key.enc.env
+    ip_file: deploy/nginx/00-cloudflare.conf
+
+cloudflare:
+  zone: ttylog.dev
+  dns:
+    - { name: "@", type: A, value: server, proxied: true }
+    - { name: "*", type: A, value: server, proxied: true }
+    - { name: "api", type: A, value: server, proxied: true }
+  ssl:
+    mode: strict
+    min_tls: "1.2"
+    always_https: true
+    tls_1_3: true
+    origin_pulls: true
+  origin_cert:
+    hostnames:
+      - ttylog.dev
+      - "*.ttylog.dev"
+    days: 365
+    key_type: ecdsa
+    cert_file: deploy/nginx/origin.pem
+    key_remote: deploy/ssl/origin.key
+    key_file: deploy/origin/origin-key.enc.env
