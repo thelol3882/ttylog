@@ -36,7 +36,7 @@ components:
       file: package.json
       tool: pnpm
     ci_runner: local
-    ci_prepare: auto
+    ci_prepare: "pnpm install --frozen-lockfile --config.minimum-release-age=0"
     ci:
       - name: test
         command: pnpm test
