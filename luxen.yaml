@@ -49,7 +49,7 @@ components:
 
   - name: infra
     directory: .
-    services: [postgres, redis, nginx]
+    services: [postgres, redis, nginx, hat]
     infra: true
 
 deploy:
@@ -140,6 +140,22 @@ env:
     COOKIE_DOMAIN: { default: ".ttylog.dev" }
     BACKUP_S3_ACCESS_KEY_ID: { required: true, secret: true }
     BACKUP_S3_SECRET_ACCESS_KEY: { required: true, secret: true }
+    HAT_TAG: { default: "main" }
+    HAT_PUBLIC_URL: { required: true, default: "https://mail.ttylog.dev" }
+    HAT_OWNER_EMAIL: { required: true }
+    HAT_DOMAIN: { required: true, default: "ttylog.dev" }
+    HAT_MAILBOXES: { default: "hello,dev,support" }
+    HAT_BRAND_NAME: { default: "ttylog" }
+    HAT_BRAND_PRIMARY: { default: "#2f6feb" }
+    HAT_SECRET_KEY: { required: true, secret: true, generate: rand-base64-32 }
+    HAT_INBOUND_SECRET: { required: true, secret: true, generate: rand-hex-32 }
+    HAT_SENDER: { required: true, default: "resend" }
+    HAT_RESEND_API_KEY: { required: false, secret: true }
+    HAT_RESEND_WEBHOOK_SECRET: { required: false, secret: true }
+    HAT_R2_ENDPOINT: { required: false }
+    HAT_R2_BUCKET: { default: "hat-ttylog-raw" }
+    HAT_R2_ACCESS_KEY_ID: { required: false, secret: true }
+    HAT_R2_SECRET_ACCESS_KEY: { required: false, secret: true }
 
 backup:
   engine: agent
@@ -187,6 +203,7 @@ server:
     - { name: nginx, description: "Cloudflare edge TLS + reverse proxy" }
     - { name: postgres, description: "PostgreSQL 17" }
     - { name: redis, description: "Redis 7 pub/sub & presence" }
+    - { name: hat, description: "hat self-hosted mail inbox (mail.ttylog.dev)" }
 
 monitoring:
   postgres: {}
@@ -233,6 +250,7 @@ setup:
     hosts:
       - ttylog.dev
       - api.ttylog.dev
+      - mail.ttylog.dev
     ca_file: deploy/nginx/origin-pull-ca.pem
     ca_remote: deploy/ssl/origin-pull-ca.pem
     ca_key_file: deploy/origin/ca-key.enc.env
@@ -244,6 +262,7 @@ cloudflare:
     - { name: "@", type: A, value: server, proxied: true }
     - { name: "*", type: A, value: server, proxied: true }
     - { name: "api", type: A, value: server, proxied: true }
+    - { name: "mail", type: A, value: server, proxied: true }
   ssl:
     mode: strict
     min_tls: "1.2"
