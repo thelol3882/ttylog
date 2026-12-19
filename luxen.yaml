@@ -278,3 +278,11 @@ cloudflare:
     cert_file: deploy/nginx/origin.pem
     key_remote: deploy/ssl/origin.key
     key_file: deploy/origin/origin-key.enc.env
+
+mail:
+  mailboxes: [hello, dev, support]
+  owner_email: admin@ttylog.dev
+  sender: resend
+  brand_name: ttylog
+  brand_primary: "#2f6feb"
+  dmarc_policy: none
